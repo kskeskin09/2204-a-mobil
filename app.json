@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Yanında",
+    "slug": "yaninda-mobil",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.kskeskin09.yaninda",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#E3EFE5"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.kskeskin09.yaninda"
+    },
+    "icon": "./assets/icon.png",
+    "plugins": ["expo-font"]
+  }
+}
