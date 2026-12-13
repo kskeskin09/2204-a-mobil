@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 35
     env:
       EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,10 +38,10 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleRelease
       - name: Prepare APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk yaninda-nightly.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk okulda-ben-nightly.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: yaninda-nightly-${{ github.run_number }}
-          path: yaninda-nightly.apk
+          name: okulda-ben-nightly-${{ github.run_number }}
+          path: okulda-ben-nightly.apk
           if-no-files-found: error
           retention-days: 14

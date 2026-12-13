@@ -1,17 +1,23 @@
 import { Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import { randomUUID } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  Alert, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, Alert, AppState, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable,
   ScrollView, StyleSheet, Switch, Text, TextInput, View, useColorScheme,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AccountForm } from './AccountForm';
+import { supabase } from './supabaseClient';
 import { palettes, type Palette, type ThemePreference } from './theme';
 import { grades, recommendedVideos, topics, videoPool, type Video } from './videos';
 
 type Icon = ComponentProps<typeof Feather>['name'];
 type Tab = 'report' | 'recommended' | 'catalog' | 'settings';
+type AccountRole = 'student' | 'administrator' | 'counselor';
+type RoleState = AccountRole | 'loading' | 'unassigned' | 'error';
 
 const tabs: readonly { id: Tab; label: string; icon: Icon }[] = [
   { id: 'report', label: 'Bildirim', icon: 'edit-3' },
@@ -35,17 +41,156 @@ const themeStorageKey = 'yaninda.theme';
 const messageLimit = 2000;
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('report');
-  const [message, setMessage] = useState('');
-  const [hideName, setHideName] = useState(false);
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const appearance = useAppearance();
+  const { colors, styles } = appearance;
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, value) => setSession(value));
+    const setRefreshState = (state: string) => {
+      if (state === 'active') void client.auth.startAutoRefresh();
+      else void client.auth.stopAutoRefresh();
+    };
+    const appState = AppState.addEventListener('change', setRefreshState);
+    setRefreshState(AppState.currentState);
+    return () => {
+      subscription.unsubscribe();
+      appState.remove();
+      void client.auth.stopAutoRefresh();
+    };
+  }, []);
+
+  if (supabase && session) {
+    return <AuthenticatedApp key={session.user.id} userId={session.user.id}
+      client={supabase} appearance={appearance} />;
+  }
+
+  return (
+    <EntryScreen appearance={appearance} title="Okulda Ben" subtitle="Okulunun verdiği hesapla giriş yap.">
+      {supabase && session === undefined
+        ? <ActivityIndicator accessibilityLabel="Oturum kontrol ediliyor" color={colors.accent} />
+        : <AccountForm client={supabase} colors={colors} mode="login" />}
+      {!supabase && <Text accessibilityRole="alert" style={styles.body}>Giriş bağlantısı henüz yapılandırılmadı.</Text>}
+    </EntryScreen>
+  );
+}
+
+function EntryScreen({ appearance, title, subtitle, children }: {
+  appearance: ReturnType<typeof useAppearance>;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
+  const { dark, styles, colors } = appearance;
+  return (
+    <SafeAreaProvider>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <SafeAreaView style={styles.root}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+          <ScrollView contentContainerStyle={styles.loginPage} keyboardShouldPersistTaps="handled">
+            <View style={styles.hero}>
+              <View style={styles.brandIcon}>
+                <Feather name="message-circle" size={20} color={colors.onAccent} />
+              </View>
+              <Text accessibilityRole="header" style={styles.pageTitle}>{title}</Text>
+              {subtitle && <Text style={styles.body}>{subtitle}</Text>}
+            </View>
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+function AuthenticatedApp({ client, userId, appearance }: {
+  client: SupabaseClient;
+  userId: string;
+  appearance: ReturnType<typeof useAppearance>;
+}) {
+  const [role, setRole] = useState<RoleState>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
+  const { styles, colors } = appearance;
+
+  useEffect(() => {
+    let active = true;
+    async function loadRole() {
+      try {
+        const { data, error } = await client.from('account_profiles').select('role')
+          .eq('user_id', userId).maybeSingle();
+        if (!active) return;
+        const accountRole = data?.role;
+        if (error) setRole('error');
+        else if (accountRole === 'student' || accountRole === 'administrator' || accountRole === 'counselor') {
+          setRole(accountRole);
+        } else setRole('unassigned');
+      } catch {
+        if (active) setRole('error');
+      }
+    }
+    void loadRole();
+    return () => { active = false; };
+  }, [client, userId, attempt]);
+
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    } catch {
+      Alert.alert('Oturum kapatılamadı', 'Tekrar deneyebilirsin.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  if (role === 'student') return <StudentApp client={client} appearance={appearance} />;
+
+  if (role === 'administrator' || role === 'counselor') {
+    return (
+      <EntryScreen appearance={appearance}
+        title={role === 'administrator' ? 'İdareci hesabı' : 'Psikolojik danışman hesabı'}>
+        <AccountForm client={client} colors={colors} mode="password" />
+      </EntryScreen>
+    );
+  }
+
+  return (
+    <EntryScreen appearance={appearance} title="Okulda Ben">
+      {role === 'loading'
+        ? <ActivityIndicator accessibilityLabel="Hesap türü kontrol ediliyor" color={colors.accent} />
+        : (
+          <View style={styles.form}>
+            <Text accessibilityRole="alert" style={styles.body}>
+              {role === 'unassigned'
+                ? 'Bu hesaba bir hesap türü atanmamış. Okul idaresiyle iletişime geç.'
+                : 'Hesap türü alınamadı. Bağlantını kontrol edip tekrar dene.'}
+            </Text>
+            <Pressable accessibilityRole="button" disabled={signingOut} style={styles.button}
+              onPress={() => { setRole('loading'); setAttempt((value) => value + 1); }}>
+              <Text style={styles.buttonText}>Tekrar dene</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" disabled={signingOut} style={styles.button}
+              onPress={() => void signOut()}>
+              <Text style={styles.buttonText}>{signingOut ? 'Çıkış yapılıyor…' : 'Çıkış yap'}</Text>
+            </Pressable>
+          </View>
+        )}
+    </EntryScreen>
+  );
+}
+
+function useAppearance() {
   const [preference, setPreference] = useState<ThemePreference>('system');
   const [themeReady, setThemeReady] = useState(false);
-  const [grade, setGrade] = useState<number | null>(null);
   const systemTheme = useColorScheme();
   const dark = preference === 'system' ? systemTheme === 'dark' : preference === 'dark';
   const colors = dark ? palettes.dark : palettes.light;
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const canSubmit = message.trim().length > 0;
 
   useEffect(() => {
     let active = true;
@@ -74,15 +219,51 @@ export default function App() {
     }
   }
 
-  function submitDemo() {
-    if (!canSubmit) return;
+  return { dark, colors, styles, preference, themeReady, changeTheme };
+}
+
+function StudentApp({ client, appearance }: {
+  client: SupabaseClient;
+  appearance: ReturnType<typeof useAppearance>;
+}) {
+  const [tab, setTab] = useState<Tab>('report');
+  const [message, setMessage] = useState('');
+  const [hideName, setHideName] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [grade, setGrade] = useState<number | null>(null);
+  const sendingRef = useRef(false);
+  const pendingId = useRef<string | null>(null);
+  const { dark, colors, styles, preference, themeReady, changeTheme } = appearance;
+  const canSubmit = !sending && message.trim().length > 0;
+
+  async function submitReport() {
+    if (!canSubmit || sendingRef.current) return;
     Keyboard.dismiss();
-    Alert.alert(
-      'Demo gönderimi',
-      hideName
-        ? 'Adını gizleme seçeneği açık. Bu demoda metnin gönderilmedi.'
-        : 'Bu demoda metnin gönderilmedi.',
-    );
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      const reportId = pendingId.current ?? randomUUID().toLowerCase();
+      pendingId.current = reportId;
+      const { data, error } = await client.rpc('submit_report', {
+        p_message: message,
+        p_hide_name: hideName,
+        p_report_id: reportId,
+      });
+      if (error?.code === 'P0002') {
+        Alert.alert('Danışman atanmadı', 'Bu hesap için danışman ataması yapılması gerekiyor.');
+        return;
+      }
+      if (error || data !== reportId) throw new Error('Report submission was not confirmed');
+      pendingId.current = null;
+      setMessage('');
+      setHideName(false);
+      Alert.alert('Bildirim gönderildi', 'Bildirimin danışmanına iletildi.');
+    } catch {
+      Alert.alert('Gönderim doğrulanamadı', 'Bağlantını kontrol edip aynı bildirimle tekrar deneyebilirsin.');
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
   }
 
   async function openVideo(video: Video) {
@@ -142,7 +323,7 @@ export default function App() {
               <Feather name="message-circle" size={20} color={colors.onAccent} />
             </View>
             <View>
-              <Text accessibilityRole="header" style={styles.brand}>Yanında</Text>
+              <Text accessibilityRole="header" style={styles.brand}>Okulda Ben</Text>
               <Text style={styles.caption}>Öğrenci destek alanı</Text>
             </View>
           </View>
@@ -182,7 +363,12 @@ export default function App() {
                       selectionColor={colors.accent}
                       keyboardAppearance={dark ? 'dark' : 'light'}
                       value={message}
-                      onChangeText={setMessage}
+                      onChangeText={(value) => {
+                        if (sendingRef.current) return;
+                        pendingId.current = null;
+                        setMessage(value);
+                      }}
+                      editable={!sending}
                       maxLength={messageLimit}
                       multiline
                       textAlignVertical="top"
@@ -195,29 +381,38 @@ export default function App() {
                       <Switch
                         accessibilityLabel="Adımı gizle"
                         value={hideName}
-                        onValueChange={setHideName}
+                        onValueChange={(value) => {
+                          if (sendingRef.current) return;
+                          pendingId.current = null;
+                          setHideName(value);
+                        }}
+                        disabled={sending}
                         trackColor={{ false: colors.border, true: colors.accent }}
                         ios_backgroundColor={colors.border}
                       />
                     </View>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityState={{ disabled: !canSubmit }}
+                      accessibilityState={{ disabled: !canSubmit, busy: sending }}
                       disabled={!canSubmit}
-                      onPress={submitDemo}
+                      onPress={() => void submitReport()}
                       style={({ pressed }) => [
                         styles.button,
                         !canSubmit && styles.buttonDisabled,
                         pressed && styles.pressed,
                       ]}
                     >
-                      <Text style={[styles.buttonText, !canSubmit && styles.disabledText]}>Gönder</Text>
+                      <Text style={[styles.buttonText, !canSubmit && styles.disabledText]}>
+                        {sending ? 'Gönderiliyor…' : 'Gönder'}
+                      </Text>
                       <Feather name="send" size={17} color={canSubmit ? colors.onAccent : colors.muted} />
                     </Pressable>
-                    <View style={styles.demoNote}>
+                    {hideName && <View style={styles.demoNote}>
                       <Feather name="info" color={colors.clay} size={16} />
-                      <Text style={styles.demoText}>Demo modunda yazdıkların gönderilmez ve kaydedilmez.</Text>
-                    </View>
+                      <Text style={styles.demoText}>
+                        Danışmanın mesajını görür. Adının gizli kalması için metne kimlik bilgilerini ekleme.
+                      </Text>
+                    </View>}
                   </View>
                 </>
               ) : (
@@ -290,6 +485,7 @@ export default function App() {
                       );
                     })}
                   </View>
+                  <AccountForm client={client} colors={colors} mode="password" disabled={sending} />
                 </View>
               )}
             </ScrollView>
@@ -336,6 +532,8 @@ const createStyles = (c: Palette) => StyleSheet.create({
   caption: { fontSize: 13, color: c.muted, lineHeight: 18 },
   page: { paddingHorizontal: 18, paddingTop: 3, paddingBottom: 20, gap: 14,
     width: '100%', maxWidth: 640, alignSelf: 'center' },
+  loginPage: { paddingHorizontal: 18, paddingVertical: 24, gap: 14, flexGrow: 1,
+    justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center' },
   hero: { backgroundColor: c.hero, borderRadius: 24, padding: 18, gap: 8, overflow: 'hidden' },
   heroTitle: { color: c.text, fontSize: 31, lineHeight: 36, fontWeight: '800',
     letterSpacing: -0.9, maxWidth: '76%' },

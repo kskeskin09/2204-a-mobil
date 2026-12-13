@@ -1,12 +1,13 @@
 {
   "expo": {
-    "name": "Yanında",
+    "name": "Okulda Ben",
     "slug": "yaninda-mobil",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.kskeskin09.yaninda",
+      "versionCode": 2,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
@@ -17,6 +18,6 @@
       "bundleIdentifier": "com.kskeskin09.yaninda"
     },
     "icon": "./assets/icon.png",
-    "plugins": ["expo-font"]
+    "plugins": ["expo-font", "expo-secure-store"]
   }
 }
