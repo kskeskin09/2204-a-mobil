@@ -5,13 +5,14 @@ import { randomUUID } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Alert, AppState, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable,
+  ActivityIndicator, Alert, AppState, Keyboard, Linking, Pressable,
   ScrollView, StyleSheet, Switch, Text, TextInput, View, useColorScheme,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AccountForm } from './AccountForm';
 import { supabase } from './supabaseClient';
 import { palettes, type Palette, type ThemePreference } from './theme';
+import { useKeyboardScroll, type KeyboardScrollTarget } from './useKeyboardScroll';
 import { grades, recommendedVideos, topics, videoPool, type Video } from './videos';
 
 type Icon = ComponentProps<typeof Feather>['name'];
@@ -69,10 +70,14 @@ export default function App() {
 
   return (
     <EntryScreen appearance={appearance} title="Okulda Ben" subtitle="Okulunun verdiği hesapla giriş yap.">
-      {supabase && session === undefined
-        ? <ActivityIndicator accessibilityLabel="Oturum kontrol ediliyor" color={colors.accent} />
-        : <AccountForm client={supabase} colors={colors} mode="login" />}
-      {!supabase && <Text accessibilityRole="alert" style={styles.body}>Giriş bağlantısı henüz yapılandırılmadı.</Text>}
+      {(setKeyboardTarget) => (
+        <>
+          {supabase && session === undefined
+            ? <ActivityIndicator accessibilityLabel="Oturum kontrol ediliyor" color={colors.accent} />
+            : <AccountForm client={supabase} colors={colors} mode="login" onKeyboardTarget={setKeyboardTarget} />}
+          {!supabase && <Text accessibilityRole="alert" style={styles.body}>Giriş bağlantısı henüz yapılandırılmadı.</Text>}
+        </>
+      )}
     </EntryScreen>
   );
 }
@@ -81,25 +86,31 @@ function EntryScreen({ appearance, title, subtitle, children }: {
   appearance: ReturnType<typeof useAppearance>;
   title: string;
   subtitle?: string;
-  children: ReactNode;
+  children: (setKeyboardTarget: (target: KeyboardScrollTarget | null) => void) => ReactNode;
 }) {
   const { dark, styles, colors } = appearance;
+  const { scrollRef, setKeyboardTarget, scrollProps } = useKeyboardScroll();
   return (
     <SafeAreaProvider>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.root}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-          <ScrollView contentContainerStyle={styles.loginPage} keyboardShouldPersistTaps="handled">
-            <View style={styles.hero}>
-              <View style={styles.brandIcon}>
-                <Feather name="message-circle" size={20} color={colors.onAccent} />
-              </View>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.flex}
+          contentContainerStyle={styles.loginPage}
+          {...scrollProps}
+        >
+          <View style={styles.entryHeader}>
+            <View style={styles.brandIcon}>
+              <Feather name="message-circle" size={20} color={colors.onAccent} />
+            </View>
+            <View style={styles.flex}>
               <Text accessibilityRole="header" style={styles.pageTitle}>{title}</Text>
               {subtitle && <Text style={styles.body}>{subtitle}</Text>}
             </View>
-            {children}
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </View>
+          {children(setKeyboardTarget)}
+        </ScrollView>
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -154,14 +165,16 @@ function AuthenticatedApp({ client, userId, appearance }: {
     return (
       <EntryScreen appearance={appearance}
         title={role === 'administrator' ? 'İdareci hesabı' : 'Psikolojik danışman hesabı'}>
-        <AccountForm client={client} colors={colors} mode="password" />
+        {(setKeyboardTarget) => (
+          <AccountForm client={client} colors={colors} mode="password" onKeyboardTarget={setKeyboardTarget} />
+        )}
       </EntryScreen>
     );
   }
 
   return (
     <EntryScreen appearance={appearance} title="Okulda Ben">
-      {role === 'loading'
+      {() => role === 'loading'
         ? <ActivityIndicator accessibilityLabel="Hesap türü kontrol ediliyor" color={colors.accent} />
         : (
           <View style={styles.form}>
@@ -233,6 +246,8 @@ function StudentApp({ client, appearance }: {
   const [grade, setGrade] = useState<number | null>(null);
   const sendingRef = useRef(false);
   const pendingId = useRef<string | null>(null);
+  const reportSubmitButton = useRef<View>(null);
+  const { scrollRef, setKeyboardTarget, resetKeyboardScroll, scrollProps } = useKeyboardScroll();
   const { dark, colors, styles, preference, themeReady, changeTheme } = appearance;
   const canSubmit = !sending && message.trim().length > 0;
 
@@ -327,14 +342,12 @@ function StudentApp({ client, appearance }: {
               <Text style={styles.caption}>Öğrenci destek alanı</Text>
             </View>
           </View>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.flex}
-          >
+          <View style={styles.flex}>
             <ScrollView
               key={tab}
-              keyboardShouldPersistTaps="handled"
+              ref={scrollRef}
               contentContainerStyle={styles.page}
+              {...scrollProps}
             >
               {tab === 'report' ? (
                 <>
@@ -362,6 +375,8 @@ function StudentApp({ client, appearance }: {
                       placeholderTextColor={colors.muted}
                       selectionColor={colors.accent}
                       keyboardAppearance={dark ? 'dark' : 'light'}
+                      onFocus={() => setKeyboardTarget(reportSubmitButton.current)}
+                      onBlur={() => setKeyboardTarget(null)}
                       value={message}
                       onChangeText={(value) => {
                         if (sendingRef.current) return;
@@ -392,6 +407,7 @@ function StudentApp({ client, appearance }: {
                       />
                     </View>
                     <Pressable
+                      ref={reportSubmitButton}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: !canSubmit, busy: sending }}
                       disabled={!canSubmit}
@@ -485,11 +501,17 @@ function StudentApp({ client, appearance }: {
                       );
                     })}
                   </View>
-                  <AccountForm client={client} colors={colors} mode="password" disabled={sending} />
+                  <AccountForm
+                    client={client}
+                    colors={colors}
+                    mode="password"
+                    disabled={sending}
+                    onKeyboardTarget={setKeyboardTarget}
+                  />
                 </View>
               )}
             </ScrollView>
-          </KeyboardAvoidingView>
+          </View>
         </SafeAreaView>
         <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.navSurface}>
           <View accessibilityRole="tablist" style={styles.nav}>
@@ -500,7 +522,11 @@ function StudentApp({ client, appearance }: {
                   key={item.id}
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
-                  onPress={() => { Keyboard.dismiss(); setTab(item.id); }}
+                  onPress={() => {
+                    if (item.id !== tab) resetKeyboardScroll();
+                    Keyboard.dismiss();
+                    setTab(item.id);
+                  }}
                   style={styles.navItem}
                 >
                   <View style={[styles.navIcon, selected && styles.navIconSelected]}>
@@ -532,8 +558,9 @@ const createStyles = (c: Palette) => StyleSheet.create({
   caption: { fontSize: 13, color: c.muted, lineHeight: 18 },
   page: { paddingHorizontal: 18, paddingTop: 3, paddingBottom: 20, gap: 14,
     width: '100%', maxWidth: 640, alignSelf: 'center' },
-  loginPage: { paddingHorizontal: 18, paddingVertical: 24, gap: 14, flexGrow: 1,
-    justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center' },
+  loginPage: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24, gap: 14,
+    width: '100%', maxWidth: 480, alignSelf: 'center' },
+  entryHeader: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   hero: { backgroundColor: c.hero, borderRadius: 24, padding: 18, gap: 8, overflow: 'hidden' },
   heroTitle: { color: c.text, fontSize: 31, lineHeight: 36, fontWeight: '800',
     letterSpacing: -0.9, maxWidth: '76%' },
