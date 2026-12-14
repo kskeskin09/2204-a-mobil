@@ -1,0 +1,90 @@
+# Kurulum kontrolü ve APK teslimi
+
+[Başlangıç](../README.md) · [Mimari](MIMARI.md) · [Kabul testleri](YAPILACAKLAR.md)
+
+## Supabase
+
+**Yeni proje** — [README'deki kurulumla](../README.md) başla. [Migration klasöründeki](../supabase/migrations) SQL dosyalarını dosya adına göre artan sırayla uygula. Önce bildirim tabloları, ardından tekrar gönderme, roller, randevular ve öğrenci desteği gelir.
+
+**Mevcut proje** — SQL Editor'da aşağıdaki iki salt okunur sorguyu ayrı çalıştır. Daha önce uygulanan dosyaları yeniden yürütme. Eksik nesne varsa [şema geçmişiyle](../supabase/migrations) karşılaştır. Bir tablonun bulunması, fonksiyonunun güncel sürümde olduğunu kanıtlamaz.
+
+### 1. Fonksiyon ve çağrı yetkileri
+
+```sql
+with expected(signature) as (
+  values
+    ('public.submit_report(text,boolean,uuid)'),
+    ('public.appointment_overview(integer)'),
+    ('public.request_appointment(date,integer)'),
+    ('public.appointment_action(uuid,text)'),
+    ('public.weekly_diary(text,integer,text)'),
+    ('public.assigned_videos()'),
+    ('public.set_video_assignment(uuid,text,boolean)')
+), resolved as (
+  select signature, to_regprocedure(signature) as fn from expected
+)
+select signature, fn is not null as mevcut,
+       has_function_privilege('authenticated', fn, 'EXECUTE') as oturumlu,
+       has_function_privilege('anon', fn, 'EXECUTE') as anonim
+from resolved order by signature;
+```
+
+Yedi satırın her birinde sırasıyla `true`, `true`, `false` beklenir. Bu kontrol çağırma iznini ölçer. Hesapların birbirinin kayıtlarına erişemediğini ayrıca test et.
+
+### 2. Eksik roller ve atamalar
+
+```sql
+select
+  count(*) filter (where p.user_id is null) as profilsiz_hesap,
+  count(*) filter (where p.role = 'student') as ogrenci,
+  count(*) filter (where p.role = 'counselor') as danisman,
+  count(*) filter (where p.role = 'student' and c.user_id is null)
+    as eksik_veya_gecersiz_atama
+from auth.users u
+left join public.account_profiles p on p.user_id = u.id
+left join private.counselor_assignments a on a.student_id = u.id
+left join public.account_profiles c
+  on c.user_id = a.counselor_id and c.role = 'counselor';
+```
+
+Profil ve atama sorunlarını okulun yetkili hesap listesiyle karşılaştır. Sıfır öğrenci varsa sıfır eksik atama sonucu tek başına anlamlı değildir. Sayılar hangi öğrencinin hangi doğru danışmana ait olduğunu doğrulamaz. Gerçek e-posta listesini GitHub'a ekleme.
+
+## GitHub ve Android
+
+[Android Nightly](../.github/workflows/android-nightly.yml) adıyla çalışan süreç, `main` dalına gönderim veya elle başlatmayla tetiklenir. Takvimli çalışma tanımlı değildir. Aynı dalda yeni bir gönderim önceki çalışmayı iptal edebilir.
+
+1. [Yerel testleri](../README.md) çalıştır. `git status -sb` ve `git diff --check` ile değişiklikleri incele. Yalnız ilgili dosyaları seçip commit et.
+2. `main` dalındaysan ve uzak geçmişle uyumluysa `git push origin main` çalıştır. GitHub Actions depo değişkenlerinde README'deki iki paylaşılabilir bağlantı değeri bulunmalı. Değer değişirse yeniden derle.
+3. [Actions](https://github.com/kskeskin09/2204-a-mobil/actions/workflows/android-nightly.yml) üzerinden commit'i eşleştir. GitHub CLI kurulu ve oturum açıksa aşağıdaki PowerShell komutlarıyla çalışmayı izle. Liste boşsa tetikleme kaydının gelmesini bekle.
+
+```powershell
+$sha = git rev-parse HEAD
+gh run list --workflow android-nightly.yml --commit $sha --json databaseId,status,conclusion,url
+```
+
+Listeden doğru çalışma numarasını seç. Burada istenen değer `databaseId` alanıdır.
+
+```powershell
+$runId = Read-Host 'GitHub databaseId'
+gh run watch $runId --interval 30 --exit-status
+if ($LASTEXITCODE -eq 0) {
+  gh run download $runId --pattern 'okulda-ben-nightly-*' --dir "dist/apk-$runId"
+  Get-ChildItem "dist/apk-$runId" -Recurse -Filter *.apk
+}
+```
+
+İş akışı Node 22, JDK 17, Expo prebuild ve Gradle assembleRelease kullanır. Çıktı test anahtarıyla imzalı `okulda-ben-nightly.apk` dosyasıdır. GitHub 14 gün saklar. Çalışma bağlantısını ve yerel APK yolunu teslim et. `expo export` çıktısı tek başına telefona kurulamaz.
+
+## Sorun giderme
+
+| Belirti | İlk kontrol |
+| --- | --- |
+| Giriş bağlantısı yapılandırılmadı | Yerel Expo için .env.local, APK için derleme sırasında kullanılan GitHub değişkenleri |
+| Hesap türü bulunamadı | Auth kimliği ve public.account_profiles eşleşmesi |
+| Danışman atanmadı | Atama tablosu, öğrenci ve danışman rollerinin geçerliliği |
+| Randevu, öneri veya günlük yüklenmedi | RPC kontrolü, ağ ve APK'nın doğru Supabase projesine bağlı olması |
+| Öneriler boş | Danışmanın doğru öğrenciye video ataması, ardından Yenile |
+| Yeni APK eski sürümle karışıyor | Sürüm adına ek olarak commit ile çalışma numarası. Yerel android klasörü eski ayarlar taşıyabilir. |
+| Derleme başarısız | Actions içindeki ilk başarısız adım ve hata satırları. Kişisel verileri veya gizli değerleri paylaşma. |
+
+Canlı SQL değişiklikleri ile mobil dağıtım birbirinden bağımsızdır. Eski APK'ya dönmek veritabanını geri almaz. Şema değişikliği öncesi yedek ve geri dönüş planını kontrol et.

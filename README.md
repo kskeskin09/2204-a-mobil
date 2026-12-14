@@ -2,6 +2,22 @@
 
 2204-A projesi için Android ve iOS uyumlu öğrenci destek uygulaması prototipi. Expo ve React Native kullanır.
 
+Öğrenci, okul psikolojik danışmanına bir durumu bildirebilir, görüşme talep edebilir ve kendisine önerilen videoları izleyebilir. Haftalık duygu günlüğünü kendi takibi için kullanabilir. Danışman bildirimleri inceler, randevuları yönetir ve video önerir. Uygulama anlık yanıt veya acil müdahale garantisi vermez.
+
+## Projeyi devralırken
+
+| Aradığın bilgi | İlk okuyacağın dosya |
+| --- | --- |
+| Son durum, kararların gerekçesi ve doğrulananlar | [Proje hafızası](docs/HAFIZA.md) |
+| Öncelikler, kabul ölçütleri ve cihaz senaryoları | [Yapılacaklar](docs/YAPILACAKLAR.md) |
+| Ekranlar, veri akışı, yetkiler ve SQL fonksiyonları | [Mimari](docs/MIMARI.md) |
+| Supabase kontrolü, APK teslimi ve sorun giderme | [İşletim rehberi](docs/ISLETIM.md) |
+| Kodlama asistanları için çalışma kuralları | [AGENTS.md](AGENTS.md) |
+
+**İlk kontrol** — Mevcut Supabase projesinde altı tablo görüldü. [Salt okunur kontrollerle](docs/ISLETIM.md) öğrenci ve danışman eşleşmelerini doğrula. Yeni proje kurarken aşağıdaki Supabase bağlantısı bölümünü takip et.
+
+## Uygulamada neler var?
+
 - İlk açılışta e-posta ve şifre ile giriş yapılır. Hesap türü Supabase’den okunur ve uygulama ilgili ekranı açar.
 - **Bildirim** sekmesinde öğrenci metin yazar, **Adımı gizle** seçeneğini açabilir ve bildirimini gönderir. Gönderilmemiş metin yalnızca uygulama oturumu sırasında bellekte tutulur.
 - **Katalog** açıldığında soldaki **Öneriler** seçilidir. Öğrenci burada yalnızca danışmanının kendisine atadığı videoları görür. Danışman kendi öğrencilerine video atayabilir veya atamayı kaldırabilir. **Hepsi** tüm videoları gösterir ve sınıf, başlık, konu veya konuşmacıya göre filtrelenebilir.
