@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import {
-  AppState, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  Alert, AppState, Keyboard, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import type { Palette } from './theme';
 import type { KeyboardScrollTarget } from './useKeyboardScroll';
@@ -12,76 +12,55 @@ type Props = {
   colors: Palette;
   mode: 'login' | 'password';
   disabled?: boolean;
+  hasDraft?: boolean;
   onKeyboardTarget?: (target: KeyboardScrollTarget | null) => void;
 };
 
-const revealDurationMs = 1000;
-
 export function AccountForm({
-  client, colors, mode, disabled = false, onKeyboardTarget,
+  client, colors, mode, disabled = false, hasDraft = false, onKeyboardTarget,
 }: Props) {
   const login = mode === 'login';
   const styles = createStyles(colors);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [visibleCharacter, setVisibleCharacter] = useState('');
   const [nextPassword, setNextPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState<'submit' | 'logout' | null>(null);
   const running = useRef(false);
+  const emailInput = useRef<TextInput>(null);
   const passwordInput = useRef<TextInput>(null);
   const nextPasswordInput = useRef<TextInput>(null);
   const confirmationInput = useRef<TextInput>(null);
-  const submitButton = useRef<View>(null);
-  const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const locked = disabled || !client || busy !== null;
   const canSubmit = Boolean(
     !locked && password && (login ? email.trim() : nextPassword && confirmation),
   );
   const maskLoginPassword = login && !showPassword;
-  const showPreview = maskLoginPassword && !locked && visibleCharacter !== '';
-  const passwordLength = Array.from(password).length;
 
   useEffect(() => {
     if (!login) return;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         setShowPassword(false);
-        setVisibleCharacter('');
       }
     });
-    return () => {
-      subscription.remove();
-      if (revealTimer.current !== null) clearTimeout(revealTimer.current);
-    };
+    return () => subscription.remove();
   }, [login]);
-
-  function hideCharacter() {
-    if (revealTimer.current !== null) clearTimeout(revealTimer.current);
-    revealTimer.current = null;
-    setVisibleCharacter('');
-  }
-
-  function changePassword(value: string) {
-    setPassword(value);
-    hideCharacter();
-    if (!maskLoginPassword || !value.startsWith(password)) return;
-
-    const appended = Array.from(value.slice(password.length));
-    if (appended.length !== 1) return;
-
-    setVisibleCharacter(appended[0]);
-    revealTimer.current = setTimeout(() => {
-      revealTimer.current = null;
-      setVisibleCharacter('');
-    }, revealDurationMs);
-  }
 
   async function submit() {
     if (!client || !canSubmit || running.current) return;
     setNotice('');
+    if (login && !/^[^\s@]+@[^\s@]+$/.test(email.trim())) {
+      setNotice('Geçerli bir e-posta adresi gir.');
+      emailInput.current?.focus();
+      return;
+    }
+    if (!login && password === nextPassword) {
+      setNotice('Yeni şifren eski şifrenden farklı olmalı.');
+      return;
+    }
     if (!login && nextPassword !== confirmation) {
       setNotice('Yeni şifreler birbiriyle eşleşmiyor.');
       return;
@@ -90,7 +69,6 @@ export function AccountForm({
     running.current = true;
     setBusy('submit');
     setShowPassword(false);
-    hideCharacter();
     Keyboard.dismiss();
     try {
       if (login) {
@@ -121,6 +99,14 @@ export function AccountForm({
     }
   }
 
+  function requestSignOut() {
+    if (!hasDraft) return void signOut();
+    Alert.alert('Çıkış yapılsın mı?', 'Göndermediğin bildirim bu cihazdan silinecek.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Çıkış yap', style: 'destructive', onPress: () => void signOut() },
+    ]);
+  }
+
   async function signOut() {
     if (!client || locked || running.current) return;
     running.current = true;
@@ -140,12 +126,18 @@ export function AccountForm({
 
   return (
     <View style={styles.form}>
-      <Text accessibilityRole="header" style={styles.title}>{login ? 'Giriş yap' : 'Şifreni değiştir'}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{login ? 'Hoş geldin' : 'Şifreni değiştir'}</Text>
       {login && (
         <>
+          <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>Okulunun verdiği hesapla giriş yap.</Text>
           <Text style={styles.label}>E-posta</Text>
           <TextInput
             accessibilityLabel="E-posta"
+            placeholder="ornek@okul.edu.tr"
+            placeholderTextColor={colors.muted}
+            onFocus={() => onKeyboardTarget?.(emailInput.current)}
+            onBlur={() => onKeyboardTarget?.(null)}
+            ref={emailInput}
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="username"
@@ -165,6 +157,8 @@ export function AccountForm({
         <TextInput
           ref={passwordInput}
           accessibilityLabel={login ? 'Şifre' : 'Eski şifre'}
+          placeholder={login ? 'Şifreni gir' : undefined}
+          placeholderTextColor={colors.muted}
           autoComplete="current-password"
           autoCapitalize="none"
           autoCorrect={false}
@@ -173,27 +167,13 @@ export function AccountForm({
           cursorColor={colors.accent}
           returnKeyType={login ? 'go' : undefined}
           onSubmitEditing={login ? () => void submit() : undefined}
-          onFocus={() => onKeyboardTarget?.(login ? submitButton.current : passwordInput.current)}
-          onBlur={() => {
-            if (login) hideCharacter();
-            onKeyboardTarget?.(null);
-          }}
+          onFocus={() => onKeyboardTarget?.(passwordInput.current)}
+          onBlur={() => onKeyboardTarget?.(null)}
           editable={!locked}
-          onChangeText={changePassword}
+          onChangeText={setPassword}
           value={password}
-          style={[styles.input, login && styles.loginPasswordInput, maskLoginPassword && styles.hiddenPasswordInput]}
+          style={[styles.input, login && styles.loginPasswordInput]}
         />
-        {maskLoginPassword && passwordLength > 0 && (
-          // Keep the native field secure and draw the mask ourselves to control the reveal time.
-          <View pointerEvents="none" accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants" style={styles.passwordMask}>
-            <Text numberOfLines={1} ellipsizeMode="head" style={styles.passwordMaskText}>
-              {showPreview
-                ? '•'.repeat(passwordLength - 1) + visibleCharacter
-                : '•'.repeat(passwordLength)}
-            </Text>
-          </View>
-        )}
         {login && (
           <Pressable
             accessibilityRole="button"
@@ -201,7 +181,6 @@ export function AccountForm({
             accessibilityState={{ disabled: locked }}
             disabled={locked}
             onPress={() => {
-              hideCharacter();
               setShowPassword((visible) => !visible);
             }}
             style={styles.passwordVisibility}
@@ -241,7 +220,6 @@ export function AccountForm({
         </>
       )}
       <Pressable
-        ref={submitButton}
         accessibilityRole="button"
         accessibilityState={{ disabled: !canSubmit, busy: busy === 'submit' }}
         disabled={!canSubmit}
@@ -251,11 +229,12 @@ export function AccountForm({
         <Text style={[styles.buttonText, !canSubmit && styles.label]}>
           {busy === 'submit' ? 'Bekleniyor…' : login ? 'Giriş yap' : 'Şifreyi güncelle'}
         </Text>
+        {login && <Feather name="arrow-right" size={19} color={canSubmit ? colors.onAccent : colors.muted} />}
       </Pressable>
       {notice !== '' && <Text accessibilityRole="alert" style={styles.label}>{notice}</Text>}
       {!login && (
         <Pressable accessibilityRole="button" disabled={locked}
-          onPress={() => void signOut()} style={styles.signOut}>
+          onPress={requestSignOut} style={styles.signOut}>
           <Text style={styles.signOutText}>{busy === 'logout' ? 'Çıkış yapılıyor…' : 'Çıkış yap'}</Text>
         </Pressable>
       )}
@@ -264,18 +243,15 @@ export function AccountForm({
 }
 
 const createStyles = (c: Palette) => StyleSheet.create({
-  form: { borderRadius: 22, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, padding: 15, gap: 9 },
-  title: { color: c.text, fontSize: 21, fontWeight: '700', marginBottom: 3 },
-  label: { color: c.muted, fontSize: 14 },
+  form: { borderRadius: 22, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, padding: 20, gap: 11 },
+  title: { color: c.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.5 },
+  label: { color: c.text, fontWeight: '600', fontSize: 14 },
   input: { backgroundColor: c.input, borderColor: c.border, borderWidth: 1, borderRadius: 12,
-    paddingHorizontal: 12, paddingVertical: 10, minHeight: 46, color: c.text, fontSize: 16 },
+    paddingHorizontal: 12, paddingVertical: 10, minHeight: 52, color: c.text, fontSize: 16 },
   loginPasswordInput: { paddingRight: 49 },
-  hiddenPasswordInput: { color: 'transparent', fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-  passwordMask: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', paddingLeft: 13, paddingRight: 50 },
-  passwordMaskText: { color: c.text, fontSize: 16, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
   passwordVisibility: { position: 'absolute', top: 0, bottom: 0, right: 1, width: 46,
     alignItems: 'center', justifyContent: 'center' },
-  button: { minHeight: 47, padding: 10, alignItems: 'center', justifyContent: 'center',
+  button: { flexDirection: 'row', gap: 10, minHeight: 52, padding: 10, alignItems: 'center', justifyContent: 'center',
     borderRadius: 13, backgroundColor: c.accent, marginTop: 3 },
   disabled: { backgroundColor: c.highlight },
   buttonText: { color: c.onAccent, fontSize: 16, fontWeight: '700' },

@@ -60,7 +60,15 @@ export const videoPool: readonly Video[] = [
   },
 ];
 
-// Demo öğrenciye örnek atamalar. Gerçek atamalar öğrenciye özel API'den gelecek.
-const assignedIds = new Set(['introverts', 'speaking', 'procrastination']);
+function normalize(value: string) {
+  return value.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
+}
 
-export const recommendedVideos = videoPool.filter((video) => assignedIds.has(video.id));
+export function filterVideos(query: string, grade: number | null) {
+  const words = normalize(query.trim()).split(/\s+/);
+  return videoPool.filter(video => {
+    if (grade !== null && !video.grades.includes(grade)) return false;
+    const content = normalize([video.title, video.speaker, video.topic].join(' '));
+    return words.every(word => content.includes(word));
+  });
+}

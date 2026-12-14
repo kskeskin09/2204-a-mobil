@@ -6,8 +6,10 @@ const projectUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
 const publishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 
 // The sign-in screen can explain when a hosted project has not been configured.
-export const supabase = projectUrl && publishableKey
-  ? createClient(projectUrl, publishableKey, {
+function configuredClient() {
+  if (!projectUrl || !publishableKey) return null;
+  try {
+    return createClient(projectUrl, publishableKey, {
       auth: {
         storage: {
           getItem: SecureStore.getItemAsync,
@@ -19,5 +21,11 @@ export const supabase = projectUrl && publishableKey
         detectSessionInUrl: false,
         lock: processLock,
       },
-    })
-  : null;
+    });
+  } catch {
+    // A malformed URL should not prevent the setup message from rendering.
+    return null;
+  }
+}
+
+export const supabase = configuredClient();

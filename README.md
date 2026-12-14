@@ -4,17 +4,22 @@
 
 - İlk açılışta e-posta ve şifre ile giriş yapılır. Hesap türü Supabase’den okunur ve uygulama ilgili ekranı açar.
 - **Bildirim** sekmesinde öğrenci metin yazar, **Adımı gizle** seçeneğini açabilir ve bildirimini gönderir. Gönderilmemiş metin yalnızca uygulama oturumu sırasında bellekte tutulur.
-- **Öneriler** sekmesinde örnek öğrenci atamaları konuya göre gruplanır. **Katalog** aynı örnek YouTube havuzunu 9–12. sınıflara göre gösterir. Videolar YouTube’da açılır.
+- **Katalog** açıldığında soldaki **Öneriler** seçilidir. Öğrenci burada yalnızca danışmanının kendisine atadığı videoları görür. Danışman kendi öğrencilerine video atayabilir veya atamayı kaldırabilir. **Hepsi** tüm videoları gösterir ve sınıf, başlık, konu veya konuşmacıya göre filtrelenebilir.
+- Videolar YouTube’da açılır. Karttaki **İzledim** seçeneği iki listede de aynı onay simgesini gösterir. Tekrar dokununca işaret kalkar. İzleme bilgisi cihazdaki SecureStore içinde hesaba özel saklanır. YouTube bağlantısını açmak tek başına izleme sayılmaz.
 - **Ayarlar** sekmesinde Sistem, Açık ve Koyu tema seçilebilir. Supabase bağlıyken öğrenci eski şifresini doğrulayarak yeni şifre belirleyebilir ve oturumunu kapatabilir.
+
+- Danışman gelen kutusunda kendisine yönlendirilen bildirimleri en yeniden başlayarak onarlı sayfalarda görebilir. Yenile ilk sayfaya döner. Satıra dokununca mesaj ve varsa öğrenci hesap kodu açılır. Hesap kodu Supabase kullanıcı kimliğidir. İdareciye gelen kutusu açılmaz.
+- Taslak varken çıkış onay ister. Gönderim doğrulanamazsa metni ve gizlilik seçimini değiştirmeden tekrar denemek aynı bildirim kimliğini kullanır. Taslak ve kimlik uygulama kapanınca kaybolur.
 
 ## Geliştirme
 
-Node.js 22 ile:
+Node.js 22.13 veya üstü ile:
 
 ```sh
 npm ci
 npm start
 npm run typecheck
+node --experimental-strip-types --test videos.test.mjs
 ```
 
 Expo SDK 54 ile uyumlu bir geliştirme ortamı gerekir. Android için `npx expo run:android`, macOS üzerinde iOS için `npx expo run:ios` kullanılabilir.
@@ -23,7 +28,24 @@ Expo SDK 54 ile uyumlu bir geliştirme ortamı gerekir. Android için `npx expo 
 
 `main` dalına yapılan gönderimler ve elle başlatılan **Android Nightly** çalıştırmaları kurulabilir APK üretir. GitHub’da **Actions → Android Nightly → başarılı çalıştırma → Artifacts** bölümündeki ZIP dosyası `okulda-ben-nightly.apk` dosyasını içerir. APK, Metro çalışmadan açılır ve Android test anahtarıyla imzalanır. GitHub Actions çıktısı 14 gün saklanır.
 
-Örnek havuz ve öneri atamaları `videos.ts` içinde yer alır.
+Video havuzu `videos.ts` içindedir. Yeni video eklerken veritabanındaki video kimliği kısıtını da güncelle.
+
+## Randevu ve günlük
+
+- **Randevularım** her iki rol için soldan ikinci sekmedir. İstek formu hafta içi günleri ve 1–10. dersleri gösterir. Ders saati girilmediğinden aynı gün boyunca istek gönderilebilir. Türkiye saatine göre tarih değişince geçmiş kartlar soluklaşır. Bitti etiketi katılım bilgisi taşımaz.
+- Bir danışman için günde bir onaylı randevu olabilir. Onay o güne ait diğer bekleyen istekleri geri çevirir. İptal günü tekrar açar. Aynı gün için tekrar istek gönderilebilir. Öğrencinin okul e-postası kendi danışmanına gösterilir.
+- İptal ve geri çevirme bildirimleri uygulama içinde okundu işaretlenene dek saklanır. Randevu ekranı 20 saniyede, diğer sekmeler 60 saniyede bir ve uygulama ön plana geldiğinde yenilenir. Telefonun sistem bildirimleri kullanılmaz.
+- **Bildirim → Haftalık duygu günlüğüm** bölümündeki kayıtlar öğrencinin hesabına bağlıdır. Uygulamada danışman ve idareci erişimi yoktur. Güncel haftanın kaydı değiştirilebilir ve silinebilir. Hafta pazartesi başlar.
+
+## Yerel veritabanı testi
+
+Proje kökünde PowerShell ile çalıştırılır. PGlite geçici bir bellekiçi veritabanı oluşturur. Canlı Supabase hesabına bağlanmaz.
+
+```powershell
+npm install --prefix dist/sqltest --ignore-scripts @electric-sql/pglite@0.6.3
+Copy-Item supabase/test.mjs dist/sqltest/test.mjs
+node dist/sqltest/test.mjs
+```
 
 ## Supabase bağlantısı
 
