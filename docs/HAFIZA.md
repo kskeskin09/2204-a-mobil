@@ -35,4 +35,10 @@
 - Tip kontrolü, katalog ve PGlite testleri geçti. Ekranlar örnek verilerle tarayıcıda denendi. Gerçek cihaz ve canlı Supabase denenmedi.
 - Sıradaki iş, yeni SQL dosyasını canlı veritabanına uygulamak ve [geçiş notunu](ISLETIM.md) izleyerek yeni APK'yı denemek.
 
+## 22 Aralık 2026 • Tosbi ve tanıtım turu
+
+- Proje sahibi dört görsel arasından takım elbiseli kaplumbağa Tosbi'yi seçti. Tur yalnızca öğrenciye, hesabın ilk girişinde açılır.
+- Gizlilik metni onaylandı: gönderilenler öğrenciyle danışmanı arasında kalır, güvenlik tehlikesinde danışman yardım için başkalarına haber verebilir. Kayıtları kimin okuduğu değişirse [tur metnini](../StudentTour.tsx) de güncelle.
+- Tip kontrolü ve katalog testi geçti. Tur, sahte Supabase istemcisiyle tarayıcıda açık ve koyu temada, 390×844 ve 320×568 ekranda denendi. Gerçek cihaz ve canlı hesap denenmedi. SQL gerekmez.
+
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.

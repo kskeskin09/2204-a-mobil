@@ -31,6 +31,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Journal, Recommendations } from './StudentSupport';
 import { Students } from './Students';
 import { Appointments, useAppointments } from './Appointments';
+import { StudentTour, useStudentTour } from './StudentTour';
 import { grades, filterVideos, type Video } from './videos';
 
 type Icon = ComponentProps<typeof Feather>['name'];
@@ -407,6 +408,8 @@ function SchoolApp({
   }
   const [journal, setJournal] = useState(false);
   const [navWidth, setNavWidth] = useState(0);
+  const [navHeight, setNavHeight] = useState(0);
+  const tour = useStudentTour(client, userId, !counselor);
   const position = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(0)).current;
   const slot = Math.max(0, navWidth - 8) / tabs.length;
@@ -840,6 +843,13 @@ function SchoolApp({
                       );
                     })}
                   </View>
+                  {!counselor && (
+                    <Pressable accessibilityRole="button" onPress={tour.open} style={styles.videoCard}>
+                      <Feather name="help-circle" size={20} color={colors.accent} />
+                      <Text style={[styles.cardTitle, styles.flex]}>Tanıtımı yeniden izle</Text>
+                      <Feather name="chevron-right" color={colors.muted} size={18} />
+                    </Pressable>
+                  )}
                   <AccountForm
                     client={client}
                     colors={colors}
@@ -853,7 +863,11 @@ function SchoolApp({
             </ScrollView>
           </Animated.View>
         </SafeAreaView>
-        <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.navSurface}>
+        <SafeAreaView
+          edges={['bottom', 'left', 'right']}
+          style={styles.navSurface}
+          onLayout={(e) => setNavHeight(e.nativeEvent.layout.height)}
+        >
           <View
             accessibilityRole="tablist"
             style={styles.nav}
@@ -891,6 +905,9 @@ function SchoolApp({
             })}
           </View>
         </SafeAreaView>
+        {tour.visible && (
+          <StudentTour colors={colors} navHeight={navHeight} onNavigate={navigate} onClose={tour.close} />
+        )}
       </View>
     </SafeAreaProvider>
   );

@@ -22,6 +22,7 @@
 | C, A'nın detay sayfasını açar. | Yalnızca A'nın adıyla gönderdikleri görünür. A'nın gizli mesajına dair bir iz yoktur. |
 | C yalnız A'ya video atar, ardından kaldırır. | A'nın Öneriler listesi yenilemeyle değişir. B'nin listesi etkilenmez. Hepsi genel havuzu korur. |
 | A İzledim işaretler, hesap değiştirir ve geri döner. | İşaret A'nın iki listesinde kalır, B'ye taşınmaz. YouTube'u açmak işaret koymaz. |
+| A ilk kez girer, turu bitirir, çıkıp başka bir cihazda yeniden girer. | Tosbi yalnızca ilk girişte çıkar. Ayarlar'daki Tanıtımı yeniden izle turu tekrar açar. Danışman ve idareci turu görmez. |
 | Küçük ekran, büyük yazı, koyu tema, klavye ve hızlı sekme geçişlerini dene. | Alanlar erişilebilir, vurgu simge ve etiketi birlikte kapsar, Katalog tekrar Öneriler ile açılır. |
 
 ## Teknik takip önerileri
