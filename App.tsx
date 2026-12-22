@@ -1053,7 +1053,7 @@ const createStyles = (c: Palette) =>
       backgroundColor: c.heroArt,
       marginBottom: 3,
     },
-    heroTosbi: { position: 'absolute', right: 4, bottom: -3, width: 106, height: 107 },
+    heroTosbi: { position: 'absolute', right: 6, bottom: -9, width: 91, height: 120 },
     form: {
       gap: 12,
       padding: 18,
