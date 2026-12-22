@@ -1,9 +1,9 @@
-// Suggests a type, an urgency and a video for one report with Cloudflare Workers AI.
+// Suggests a type, an urgency and fitting videos for one report with Cloudflare Workers AI.
 // Only the report text is sent. Never log it, and never send the student's identity.
 // No imports, so the whole file can be pasted into the Supabase dashboard.
 
 type Route = 'urgent' | 'counselor' | 'video';
-type Rating = { type: string; urgency: number; video: string | null };
+type Rating = { type: string; urgency: number; videos: string[] };
 type Report = {
   id: string;
   message: string;
@@ -66,19 +66,20 @@ Aciliyet:
 1: bilgi, soru veya küçük bir konu
 Kararsız kaldığında yüksek olanı seç.
 
-Video için yalnızca konuya gerçekten uyan birini seç, yoksa "none" yaz.
+Videolar için yalnızca bu mesajı yazan öğrenciye gerçekten iyi gelecek olanları, en uygunu başta olacak biçimde yaz.
+Çoğu mesajda uygun video olmayabilir, o zaman boş liste yaz. Zorbalık, istismar, tehdit veya kendine zarar vermede öğrenciyi suçlayabilecek ya da yaşadığını küçümseyebilecek bir video seçme.
 ${Object.entries(videos).map(([id, text]) => `- ${id}: ${text}`).join('\n')}
 
-Yalnızca şu biçimde JSON yaz: {"type":"...","urgency":3,"video":"..."}`;
+Yalnızca şu biçimde JSON yaz: {"type":"...","urgency":3,"videos":["..."]}`;
 
 const schema = {
   type: 'object',
   properties: {
     type: { type: 'string', enum: Object.keys(types) },
     urgency: { type: 'integer', minimum: 1, maximum: 5 },
-    video: { type: 'string', enum: [...Object.keys(videos), 'none'] },
+    videos: { type: 'array', items: { type: 'string', enum: Object.keys(videos) } },
   },
-  required: ['type', 'urgency', 'video'],
+  required: ['type', 'urgency', 'videos'],
 };
 
 // Clear statements about suicide or self-harm count as urgent even when the AI misses them or is unavailable.
@@ -104,15 +105,16 @@ export function parseRating(result: any): Rating | null {
   const urgency = Number(value?.urgency);
   if (typeof type !== 'string' || !Object.hasOwn(types, type)) return null;
   if (!Number.isInteger(urgency) || urgency < 1 || urgency > 5) return null;
-  const video = typeof value.video === 'string' && Object.hasOwn(videos, value.video) ? value.video : null;
-  return { type, urgency, video };
+  const fitting: unknown[] = Array.isArray(value.videos) ? value.videos : [];
+  const known = fitting.filter((id): id is string => typeof id === 'string' && Object.hasOwn(videos, id));
+  return { type, urgency, videos: [...new Set(known)] };
 }
 
-export function advice({ type, urgency, video }: Rating) {
+// The videos go to the student's suggestions for every type. The action only decides what Tosbi says.
+// The app skips watched and already suggested videos, so that information never leaves the phone.
+export function advice({ type, urgency, videos }: Rating) {
   const route = types[type]?.[0] ?? 'counselor';
-  if (route === 'urgent') return { action: 'urgent', video: null };
-  // A video that is not offered still goes to the student's suggestions.
-  return { action: route === 'video' && urgency < 5 && video ? 'video' : 'counselor', video };
+  return { action: route === 'video' && urgency === 5 ? 'counselor' : route, videos };
 }
 
 async function askAi(message: string): Promise<Rating | null> {
@@ -179,11 +181,11 @@ async function handle(request: Request): Promise<Response> {
 
   let rating: Rating | null = null;
   if (report.category && report.risk_level) {
-    rating = { type: report.category, urgency: report.risk_level, video: null };
+    rating = { type: report.category, urgency: report.risk_level, videos: [] };
   } else {
     rating = await askAi(report.message);
     if (isDanger(report.message) && types[rating?.type ?? 'other'][0] !== 'urgent') {
-      rating = { type: 'self_harm', urgency: 5, video: null };
+      rating = { type: 'self_harm', urgency: 5, videos: [] };
     }
     if (rating) {
       const saved = await fetch(`${base}/rest/v1/rpc/save_ai_rating`, {
@@ -195,7 +197,7 @@ async function handle(request: Request): Promise<Response> {
     }
   }
   if (report.counselor_id === user.id) return Response.json({ rated: !!rating });
-  return Response.json(rating ? advice(rating) : { action: 'counselor', video: null });
+  return Response.json(rating ? advice(rating) : { action: 'counselor', videos: [] });
 }
 
 Deno.serve(async (request: Request) => {

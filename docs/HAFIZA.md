@@ -50,4 +50,11 @@
 - Tur metnine yapay zekâ cümlesi eklendi, “sadece” sözcüğü çıkarıldı. Bu cümle proje sahibinin onayını bekliyor. Metinler yapay zekâ özelliğini anlattığından ikisi birlikte yayımlanmalı.
 - Tip kontrolü, katalog testi ve sahte istemciyle tarayıcı denemesi geçti. Gerçek cihaz denenmedi.
 
+## 22 Aralık 2026 • Yapay zekâ önerileri
+
+- Proje sahibi 1–5 arası aciliyet önerisi, olay türü ve ücretsiz bir yapay zekâ istedi. Cloudflare Workers AI seçildi, çünkü ücretsiz ve metinleri saklamadığını, eğitimde kullanmadığını yazıyor.
+- 24 tür üç gruba ayrıldı. Acil türlerde Tosbi 112, Alo 183 ve danışmanı gösterir. Zorbalık gibi türlerde danışmana yönlendirir. Akademik kaygı gibi türlerde video önerir. Aciliyet 5 ise video yerine danışmana yönlendirir.
+- Uygun, izlenmemiş ve henüz önerilmemiş video her türde Önerilenler'e eklenir. İzlenenler en alttaki İzlendi bölümüne iner.
+- Tip, fonksiyon, katalog ve PGlite testleri uydurma verilerle geçti. Gerçek Cloudflare yanıtı, canlı Supabase ve gerçek cihaz henüz denenmedi. Türkçe mesajlardaki doğruluk ölçülmedi.
+
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.

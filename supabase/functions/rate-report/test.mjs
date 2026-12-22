@@ -40,7 +40,7 @@ async function send({ user = 'student', report = {}, answers = [] }) {
   );
   return { status: response.status, body: await response.json(), ...calls };
 }
-const reply = (type, urgency, video = 'none') => JSON.stringify({ type, urgency, video });
+const reply = (type, urgency, ...videos) => JSON.stringify({ type, urgency, videos });
 
 test('app, function and database share the same types and videos', () => {
   assert.deepEqual(
@@ -53,18 +53,18 @@ test('app, function and database share the same types and videos', () => {
   assert.deepEqual(check.match(/\w+/g).sort(), Object.keys(types).sort());
 });
 
-test('Tosbi follows the type, and urgency 5 always points to the counselor', () => {
-  assert.deepEqual(advice({ type: 'academic_anxiety', urgency: 4, video: 'stress' }), { action: 'video', video: 'stress' });
-  assert.deepEqual(advice({ type: 'academic_anxiety', urgency: 5, video: 'stress' }), { action: 'counselor', video: 'stress' });
-  assert.deepEqual(advice({ type: 'academic_anxiety', urgency: 2, video: null }), { action: 'counselor', video: null });
-  assert.deepEqual(advice({ type: 'physical_bullying', urgency: 2, video: 'grit' }), { action: 'counselor', video: 'grit' });
-  assert.deepEqual(advice({ type: 'abuse', urgency: 5, video: 'grit' }), { action: 'urgent', video: null });
+test('every type keeps its videos, and only what Tosbi does changes', () => {
+  const action = (type, urgency) => advice({ type, urgency, videos: ['stress'] });
+  assert.deepEqual(action('academic_anxiety', 4), { action: 'video', videos: ['stress'] });
+  assert.deepEqual(action('academic_anxiety', 5), { action: 'counselor', videos: ['stress'] });
+  assert.deepEqual(action('physical_bullying', 2), { action: 'counselor', videos: ['stress'] });
+  assert.deepEqual(action('abuse', 5), { action: 'urgent', videos: ['stress'] });
 });
 
 test('only valid AI answers are accepted', () => {
   const read = (response) => parseRating({ response });
-  assert.deepEqual(read('Yanıt:\n```json\n' + reply('fear', 2) + '\n```'), { type: 'fear', urgency: 2, video: null });
-  assert.deepEqual(read({ type: 'fear', urgency: 2, video: 'stress' }), { type: 'fear', urgency: 2, video: 'stress' });
+  assert.deepEqual(read('Yanıt:\n```json\n' + reply('fear', 2) + '\n```'), { type: 'fear', urgency: 2, videos: [] });
+  assert.deepEqual(read({ type: 'fear', urgency: 2, videos: ['stress', 'uydurma', 'stress'] }).videos, ['stress']);
   for (const bad of ['', 'merhaba', '{bozuk}', reply('fear', 6), reply('fear', 2.5), reply('uydurma', 2), reply('toString', 2)])
     assert.equal(read(bad), null);
 });
@@ -77,7 +77,7 @@ test('clear danger is recognised without the AI', () => {
 
 test('a report is rated, saved and answered without the identity leaving', async () => {
   const result = await send({ answers: [reply('academic_anxiety', 3, 'stress')] });
-  assert.deepEqual(result.body, { action: 'video', video: 'stress' });
+  assert.deepEqual(result.body, { action: 'video', videos: ['stress'] });
   assert.deepEqual(result.saved, [{ p_id: id, p_category: 'academic_anxiety', p_risk: 3 }]);
   assert.ok(result.ai[0].includes('Sınavdan korkuyorum'));
   for (const secret of ['student', 'counselor_id', id]) assert.ok(!result.ai[0].includes('"' + secret));
@@ -91,13 +91,13 @@ test('the second model is used when the first gives no usable answer', async () 
 
 test('without the AI the report stays unrated, except for clear danger', async () => {
   const plain = await send({});
-  assert.deepEqual(plain.body, { action: 'counselor', video: null });
+  assert.deepEqual(plain.body, { action: 'counselor', videos: [] });
   assert.deepEqual(plain.saved, []);
   const danger = await send({ report: { message: 'Yaşamak istemiyorum' } });
   assert.equal(danger.body.action, 'urgent');
   assert.deepEqual(danger.saved, [{ p_id: id, p_category: 'self_harm', p_risk: 5 }]);
   const missed = await send({ report: { message: 'Yaşamak istemiyorum' }, answers: [reply('motivation', 2, 'grit')] });
-  assert.deepEqual(missed.body, { action: 'urgent', video: null });
+  assert.deepEqual(missed.body, { action: 'urgent', videos: [] });
 });
 
 test('access and repeated calls', async () => {

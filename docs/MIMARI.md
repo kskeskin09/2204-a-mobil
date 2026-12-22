@@ -11,7 +11,10 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | [App.tsx](../App.tsx) | Oturum, profil yönlendirme, tema, menü, öğrenci bildirimi, katalog filtreleri ve izleme işaretleri |
 | [AccountForm.tsx](../AccountForm.tsx) | E-posta ve şifre girişi, şifre güncelleme, taslak varken çıkış onayı |
 | [supabaseClient.ts](../supabaseClient.ts) | İstemci yapılandırması, SecureStore oturumu, oturum kilidi |
-| [CounselorInbox.tsx](../CounselorInbox.tsx) | Danışmanın onarlı sayfaları, kart açma ve arka planda kapatma |
+| [CounselorInbox.tsx](../CounselorInbox.tsx) | Danışmanın aciliyete göre sıralı onarlı sayfaları, tür ve aciliyet düzeltme, İlgilendim |
+| [reportTypes.ts](../reportTypes.ts) | Olay türleri ve Tosbi'nin her türde ne yapacağı |
+| [TosbiHelp.tsx](../TosbiHelp.tsx) | Bildirimden sonra Tosbi'nin video, danışman veya acil yardım ekranı |
+| [rate-report](../supabase/functions/rate-report/index.ts) | Bildirim metnini Cloudflare Workers AI'a soran Supabase Edge Function |
 | [Appointments.tsx](../Appointments.tsx) | Görüşme talebi, Görüştüm onayı, geçmiş ve ortak kart stilleri |
 | [Mood.tsx](../Mood.tsx) | Kaydırıcıyla değişen yüz ve duygu grafiği. Yüzün biçimi [moodShape.ts](../moodShape.ts) içindeki sürekli fonksiyonlardan gelir |
 | [Students.tsx](../Students.tsx) | Danışmanın öğrenci listesi ve öğrenci detay sayfası |
@@ -49,7 +52,11 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | `private.mood_entries` | `mood_log()`, `record_mood(p_id, p_mood, p_note)`, `delete_mood(p_id)`. Saatte bir kayıt, 1–5 arası ondalıklı duygu ve en çok 500 karakter. `shared` değeri `false` olanlar danışmana açılmaz. Son kayıt silinirse yeniden gönderilebilir. |
 | `private.video_assignments` | `assigned_videos()` ile yetkili liste, `set_video_assignment(p_student, p_video, p_enabled)` ile ekleme ve kaldırma. Öğrenci ve danışman güncel atamayla eşleşmeli. |
 
-**Bildirim** — 1–2000 karakter, salt boşluk kabul edilmez. Değişmeden yeniden gönderilen taslak aynı UUID'yi kullanır. Yeni kimlik oluşursa tekilleştirme garantisi o denemeye taşınmaz. Gizli gönderimde `student_id` boş kalır. Kategori ve risk alanları otomatik doldurulmuyor.
+**Bildirim** — 1–2000 karakter, salt boşluk kabul edilmez. Değişmeden yeniden gönderilen taslak aynı UUID'yi kullanır. Yeni kimlik oluşursa tekilleştirme garantisi o denemeye taşınmaz. Gizli gönderimde `student_id` boş kalır. 
+
+**Değerlendirme** — Gönderimden sonra uygulama `rate-report` fonksiyonuna yalnızca bildirim kimliğini verir. Fonksiyon metni adsız olarak Cloudflare'e sorar, `save_ai_rating` ile yalnızca boş alanları doldurur. Danışman `rate_report` ile değiştirir, `set_report_handled` ile kapatır. `priority` sütunu sırayı belirler. Açık intihar ve kendine zarar verme ifadeleri yapay zekâ yanıt vermese de acil sayılır. Bu ifade listesi her durumu yakalamaz.
+
+**Tosbi'nin video önerileri** — İzlenmemiş ve listede olmayan uygun video her türde Önerilenler'e eklenir. Liste yalnızca telefonda tutulur. Veritabanına yazılırsa adı gizli bir bildirimi gönderen kişiyi ele verebilir. Olay türleri `reportTypes.ts`, fonksiyon ve SQL kısıtında aynı olmalıdır, test bunu karşılaştırır.
 
 **Görüşme talebi** — Açık talepte `met_at` boştur. Danışman onaylayınca dolar ve kayıt geçmişe geçer. Tekrarlanan istek veya onay ikinci kayıt oluşturmaz. Danışman değişirse açık talep eski danışmanda görünmez. Öğrenci yeniden isteyince yeni danışmanına geçer.
 

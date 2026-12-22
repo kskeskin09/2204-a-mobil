@@ -27,6 +27,8 @@
 | A İzledim işaretler, hesap değiştirir ve geri döner. | İşaret A'nın iki listesinde kalır, B'ye taşınmaz. YouTube'u açmak işaret koymaz. |
 | Turu eski sürümde görmüş öğrenci yeni sürüme geçer. | Yalnızca bilgi metinleri adımı çıkar. İki kutu işaretlenmeden uygulama açılmaz. |
 | A ilk kez girer, turu bitirir, çıkıp başka bir cihazda yeniden girer. | Tosbi yalnızca ilk girişte çıkar. Ayarlar'daki Tanıtımı yeniden izle turu tekrar açar. Danışman ve idareci turu görmez. |
+| A sınav kaygısı, zorbalık ve istismar içeren üç uydurma bildirim gönderir. | Tosbi sırasıyla video önerir, danışmana yönlendirir, 112 ve Alo 183'ü gösterir. C'de en acil olan en üsttedir. |
+| C aciliyeti değiştirir ve İlgilendim der. | Sıra yenilemeyle değişir, ilgilenilen bildirim en alta iner. |
 | Küçük ekran, büyük yazı, koyu tema, klavye ve hızlı sekme geçişlerini dene. | Alanlar erişilebilir, vurgu simge ve etiketi birlikte kapsar, Katalog tekrar Öneriler ile açılır. |
 
 ## Teknik takip önerileri

@@ -28,7 +28,7 @@ import { supabase } from './supabaseClient';
 import { palettes, type Palette, type ThemePreference } from './theme';
 import { useKeyboardScroll, type KeyboardScrollTarget } from './useKeyboardScroll';
 import * as SecureStore from 'expo-secure-store';
-import { Journal, Recommendations, VideoList } from './StudentSupport';
+import { Journal, Recommendations, VideoList, supportRpc } from './StudentSupport';
 import { Students } from './Students';
 import { Appointments, useAppointments } from './Appointments';
 import { StudentTour, useStudentTour } from './StudentTour';
@@ -388,18 +388,26 @@ function SchoolApp({
   async function showHelp(reportId: string, hidden: boolean) {
     helpId.current = reportId;
     setHelp({ action: 'waiting', hidden });
-    const advice = await askTosbi(client, reportId);
-    const video = videoPool.find((item) => item.id === advice.video);
-    if (video) {
+    const [advice, assigned] = await Promise.all([
+      askTosbi(client, reportId),
+      supportRpc(client, 'assigned_videos')
+        .then(({ data }): string[] => data?.[0]?.videos ?? [])
+        .catch((): string[] => []),
+    ]);
+    const fitting = advice.videos.filter((id) => !watched.includes(id));
+    const fresh = fitting.find((id) => !suggested.includes(id) && !assigned.includes(id));
+    // Tosbi may offer a video that is already suggested, but only a new one is added to the suggestions.
+    const video = videoPool.find((item) => item.id === (fresh ?? fitting[0]));
+    if (fresh) {
       setSuggested((current) => {
-        const next = [video.id, ...current.filter((id) => id !== video.id)];
+        const next = [fresh, ...current.filter((id) => id !== fresh)];
         SecureStore.setItemAsync(suggestedKey, JSON.stringify(next)).catch(() => undefined);
         return next;
       });
     }
     // The student may have closed Tosbi or sent another report meanwhile. Emergency help is shown anyway.
     if (helpId.current === reportId || advice.action === 'urgent') {
-      setHelp({ action: advice.action, hidden, video });
+      setHelp({ action: advice.action === 'video' && !video ? 'counselor' : advice.action, hidden, video });
     }
   }
   function closeHelp() {

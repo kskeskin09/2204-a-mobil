@@ -24,7 +24,7 @@ export type Help = { action: Route | 'waiting'; hidden: boolean; video?: Video }
 export async function askTosbi(
   client: SupabaseClient,
   id: string,
-): Promise<{ action: Route; video: string | null }> {
+): Promise<{ action: Route; videos: string[] }> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const { data, error } = await Promise.race([
@@ -36,9 +36,9 @@ export async function askTosbi(
     if (error) throw error;
     const action = data?.action;
     if (action !== 'urgent' && action !== 'video' && action !== 'counselor') throw new Error();
-    return { action, video: typeof data.video === 'string' ? data.video : null };
+    return { action, videos: Array.isArray(data.videos) ? data.videos : [] };
   } catch {
-    return { action: 'counselor', video: null };
+    return { action: 'counselor', videos: [] };
   } finally {
     clearTimeout(timer);
   }
