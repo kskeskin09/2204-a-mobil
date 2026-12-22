@@ -16,7 +16,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | [Mood.tsx](../Mood.tsx) | Kaydırıcıyla değişen yüz ve duygu grafiği. Yüzün biçimi [moodShape.ts](../moodShape.ts) içindeki sürekli fonksiyonlardan gelir |
 | [Students.tsx](../Students.tsx) | Danışmanın öğrenci listesi ve öğrenci detay sayfası |
 | [StudentSupport.tsx](../StudentSupport.tsx) | Günlük ve öneri ekranları, öğrenci seçme ve video atama. Bazı ortak stiller Appointments dosyasından gelir. |
-| [StudentTour.tsx](../StudentTour.tsx) | Öğrencinin ilk girişinde Tosbi'nin anlattığı tanıtım turu ve görüldü işareti. Görseller [assets/tosbi](../assets/tosbi) içinde. |
+| [StudentTour.tsx](../StudentTour.tsx) | Öğrencinin ilk girişinde Tosbi'nin anlattığı tanıtım turu ve sonundaki bilgi metinleri ile okudum kutuları. Metinler [infoTexts.ts](../infoTexts.ts), görseller [assets/tosbi](../assets/tosbi) içinde. |
 | [videos.ts](../videos.ts) | Statik YouTube havuzu, sınıflar, konular, Türkçe arama |
 | [theme.ts](../theme.ts) ve [useKeyboardScroll.ts](../useKeyboardScroll.ts) | Renk paletleri ve klavye açıkken kaydırma |
 | [app.json](../app.json) ve [assets](../assets) | Uygulama kimliği, sürüm, simgeler, Expo ayarları |
@@ -32,8 +32,8 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | Saklama yeri | Veri ve kapsam |
 | --- | --- |
 | Bellek | Gönderilmemiş bildirim ve yeniden deneme kimliği. Uygulama kapandığında kaybolabilir. |
-| AsyncStorage | Cihazdaki tema tercihi ve hesap başına tanıtım turu görüldü yedeği |
-| Auth kullanıcı bilgisi | `student_tour_seen` tanıtım turunun hesapta görüldüğünü tutar. Yetki kararında kullanılmaz. |
+| AsyncStorage | Cihazdaki tema tercihi ve hesap başına bilgi metni sürümü ve okuma zamanının yedeği |
+| Auth kullanıcı bilgisi | `student_tour_seen` ve `student_info_read` (metin sürümü, zaman). Kullanıcı değiştirebilir, yetki kararında veya kesin kanıt olarak kullanma. |
 | SecureStore | Auth oturumu ve hesap başına izleme işaretleri. İzleme bilgisi diğer cihazlara eşitlenmez. |
 | Supabase | Profiller, atamalar, bildirimler, randevular ve duygu kayıtları. Günlük notu uygulama rollerinde öğrenciyle sınırlıdır. Paylaşılan duygu seçimini güncel danışman da okur. Bu, veritabanı yöneticilerinden gizleyen uçtan uca şifreleme anlamına gelmez. |
 

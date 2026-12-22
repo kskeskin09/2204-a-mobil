@@ -844,7 +844,7 @@ function SchoolApp({
                     })}
                   </View>
                   {!counselor && (
-                    <Pressable accessibilityRole="button" onPress={tour.open} style={styles.videoCard}>
+                    <Pressable accessibilityRole="button" onPress={tour.replay} style={styles.videoCard}>
                       <Feather name="help-circle" size={20} color={colors.accent} />
                       <Text style={[styles.cardTitle, styles.flex]}>Tanıtımı yeniden izle</Text>
                       <Feather name="chevron-right" color={colors.muted} size={18} />
@@ -905,8 +905,14 @@ function SchoolApp({
             })}
           </View>
         </SafeAreaView>
-        {tour.visible && (
-          <StudentTour colors={colors} navHeight={navHeight} onNavigate={navigate} onClose={tour.close} />
+        {tour.mode && (
+          <StudentTour
+            colors={colors}
+            mode={tour.mode}
+            navHeight={navHeight}
+            onNavigate={navigate}
+            onClose={tour.close}
+          />
         )}
       </View>
     </SafeAreaProvider>
