@@ -204,6 +204,32 @@ export function Journal({ client, colors }: Props) {
   );
 }
 
+/** Watched videos move to their own section at the very bottom. */
+export function VideoList({
+  videos,
+  watched,
+  colors,
+  card,
+}: {
+  videos: readonly Video[];
+  watched: readonly string[];
+  colors: Palette;
+  card: (v: Video) => ReactNode;
+}) {
+  const done = videos.filter((v) => watched.includes(v.id));
+  return (
+    <>
+      {videos.filter((v) => !watched.includes(v.id)).map(card)}
+      {!!done.length && (
+        <Text accessibilityRole="header" style={[styles(colors).title, { marginTop: 10 }]}>
+          İzlendi
+        </Text>
+      )}
+      {done.map(card)}
+    </>
+  );
+}
+
 export type Assignment = { id: string; label: string | null; videos: string[] };
 
 export function Recommendations({
@@ -211,9 +237,13 @@ export function Recommendations({
   colors,
   counselor,
   card,
+  suggested,
+  watched,
   catalog,
 }: Props & {
   counselor: boolean;
+  suggested: readonly string[];
+  watched: readonly string[];
   card: (v: Video) => ReactNode;
   catalog: () => void;
 }) {
@@ -252,7 +282,9 @@ export function Recommendations({
     void update();
   }, []);
   const person = counselor ? rows.find((r) => r.id === selected) : rows[0];
-  const videos = videoPool.filter((v) => person?.videos.includes(v.id));
+  const videos = videoPool.filter(
+    (v) => person?.videos.includes(v.id) || (!counselor && suggested.includes(v.id)),
+  );
   return (
     <>
       <View style={s.row}>
@@ -328,13 +360,13 @@ export function Recommendations({
         </>
       ) : !busy && !videos.length ? (
         <View style={s.card}>
-          <Text style={s.text}>Danışmanın henüz sana video önermedi.</Text>
+          <Text style={s.text}>Henüz sana önerilen bir video yok.</Text>
           <Pressable accessibilityRole="button" style={s.action} onPress={catalog}>
             <Text style={s.link}>Tüm videoları gör</Text>
           </Pressable>
         </View>
       ) : (
-        videos.map(card)
+        <VideoList videos={videos} watched={watched} colors={colors} card={card} />
       )}
     </>
   );

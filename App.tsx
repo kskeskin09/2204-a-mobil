@@ -28,11 +28,12 @@ import { supabase } from './supabaseClient';
 import { palettes, type Palette, type ThemePreference } from './theme';
 import { useKeyboardScroll, type KeyboardScrollTarget } from './useKeyboardScroll';
 import * as SecureStore from 'expo-secure-store';
-import { Journal, Recommendations } from './StudentSupport';
+import { Journal, Recommendations, VideoList } from './StudentSupport';
 import { Students } from './Students';
 import { Appointments, useAppointments } from './Appointments';
 import { StudentTour, useStudentTour } from './StudentTour';
-import { grades, filterVideos, type Video } from './videos';
+import { TosbiHelp, askTosbi, type Help } from './TosbiHelp';
+import { grades, filterVideos, videoPool, type Video } from './videos';
 
 type Icon = ComponentProps<typeof Feather>['name'];
 type Tab = 'appointments' | 'students' | 'report' | 'catalog' | 'settings';
@@ -366,6 +367,45 @@ function SchoolApp({
   const [watchReady, setWatchReady] = useState(false);
   const savingWatch = useRef(false);
   const watchKey = 'watched.' + userId;
+  // Kept on the phone only: a stored suggestion could reveal who sent a report without a name.
+  const suggestedKey = 'suggested.' + userId;
+  const [suggested, setSuggested] = useState<string[]>([]);
+  const [help, setHelp] = useState<Help | null>(null);
+  const helpId = useRef<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    SecureStore.getItemAsync(suggestedKey)
+      .then((stored) => {
+        const ids: unknown = JSON.parse(stored ?? '[]');
+        if (active && Array.isArray(ids)) setSuggested(ids.filter((id) => typeof id === 'string'));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [suggestedKey]);
+
+  async function showHelp(reportId: string, hidden: boolean) {
+    helpId.current = reportId;
+    setHelp({ action: 'waiting', hidden });
+    const advice = await askTosbi(client, reportId);
+    const video = videoPool.find((item) => item.id === advice.video);
+    if (video) {
+      setSuggested((current) => {
+        const next = [video.id, ...current.filter((id) => id !== video.id)];
+        SecureStore.setItemAsync(suggestedKey, JSON.stringify(next)).catch(() => undefined);
+        return next;
+      });
+    }
+    // The student may have closed Tosbi or sent another report meanwhile. Emergency help is shown anyway.
+    if (helpId.current === reportId || advice.action === 'urgent') {
+      setHelp({ action: advice.action, hidden, video });
+    }
+  }
+  function closeHelp() {
+    helpId.current = null;
+    setHelp(null);
+  }
   useEffect(() => {
     let active = true;
     async function loadWatched() {
@@ -479,7 +519,7 @@ function SchoolApp({
       pendingId.current = null;
       setMessage('');
       setHideName(false);
-      Alert.alert('Bildirim gönderildi', 'Bildirimin danışmanına iletildi.');
+      void showHelp(reportId, hideName);
     } catch {
       Alert.alert('Gönderim doğrulanamadı', 'Bağlantını kontrol edip aynı bildirimle tekrar deneyebilirsin.');
     } finally {
@@ -727,7 +767,7 @@ function SchoolApp({
                     <Text style={styles.body}>
                       {counselor
                         ? 'Bir öğrenci seç ve katalogdan video ata.'
-                        : 'Danışmanının senin için seçtiği videolar.'}
+                        : 'Danışmanının ve Tosbi’nin senin için seçtiği videolar.'}
                     </Text>
                   )}
                 </>
@@ -748,6 +788,8 @@ function SchoolApp({
                   colors={colors}
                   counselor={counselor}
                   card={videoCard}
+                  suggested={suggested}
+                  watched={watched}
                   catalog={() => switchCatalog(true)}
                 />
               )}
@@ -794,7 +836,7 @@ function SchoolApp({
                     <Text accessibilityLiveRegion="polite" style={styles.sectionTitle}>
                       {results.length ? results.length + ' video' : 'Video bulunamadı'}
                     </Text>
-                    {results.map(videoCard)}
+                    <VideoList videos={results} watched={watched} colors={colors} card={videoCard} />
                     {!results.length && (
                       <Pressable
                         accessibilityRole="button"
@@ -905,6 +947,21 @@ function SchoolApp({
             })}
           </View>
         </SafeAreaView>
+        {help && (
+          <TosbiHelp
+            help={help}
+            colors={colors}
+            onClose={closeHelp}
+            onMeeting={() => {
+              closeHelp();
+              navigate('appointments');
+            }}
+            onVideo={(video) => {
+              closeHelp();
+              void openVideo(video);
+            }}
+          />
+        )}
         {tour.visible && (
           <StudentTour colors={colors} navHeight={navHeight} onNavigate={navigate} onClose={tour.close} />
         )}
