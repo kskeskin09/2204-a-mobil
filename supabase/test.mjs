@@ -62,13 +62,21 @@ assert.equal((await items(s))[0].met_at, metAt);
 await run(s, 'request_meeting()');
 assert.equal((await items(s)).length, 2);
 
-await run(s, "mood_diary('save',4,'test')");
-const diary = await run(s, "mood_diary('save',2,'private note')");
-assert.equal(diary.entries.length, 2);
-assert.deepEqual(diary.entries.map((e) => [e.mood, e.shared]), [[2, true], [1, false]]);
-assert.equal((await run(t, 'mood_diary()')).entries.length, 0);
-await assert.rejects(run(c, 'mood_diary()'), { code: '42501' });
-await assert.rejects(run(s, "mood_diary('save',6,'')"), { code: '23514' });
+const mood = (n, value, note = '') =>
+  `record_mood('00000000-0000-4000-9000-00000000000${n}',${value},'${note}')`;
+await assert.rejects(run(s, mood(1, 5.5)), { code: '23514' });
+await run(s, mood(1, 2.25, 'private note'));
+await run(s, mood(1, 2.25, 'private note'));
+await assert.rejects(run(s, mood(2, 4)), { code: 'P0001' });
+const log = await run(s, 'mood_log()');
+assert.deepEqual(log.entries.map((e) => [e.mood, e.weekly]), [[2.25, false], [1, true]]);
+assert.ok(log.wait > 3500 && log.wait <= 3600);
+await run(t, mood(3, 3));
+await db.exec(`reset role; update private.mood_entries set created_at = created_at - interval '61 minutes'
+ where student_id = '${s}' and not weekly; set role authenticated;`);
+assert.equal((await run(s, 'mood_log()')).wait, 0);
+await run(s, mood(2, 4));
+for (const call of ['mood_log()', mood(4, 3)]) await assert.rejects(run(c, call), { code: '42501' });
 
 const detail = `student_detail('${s}')`;
 const beforeAnonymous = await run(c, detail);
@@ -78,13 +86,16 @@ await run(s, "submit_report('named text',false,gen_random_uuid())");
 await run(t, "submit_report('other student',false,gen_random_uuid())");
 const full = await run(c, detail);
 assert.deepEqual(full.reports.map((r) => r.message), ['named text']);
-assert.deepEqual(full.moods, [{ week: diary.week, mood: 2 }]);
+assert.deepEqual(full.moods.map((m) => m.mood), [4, 2.25]);
 assert.equal(full.meetings.length, 2);
 for (const secret of ['hidden text', 'private note', 'old secret', 'other student'])
   assert.ok(!JSON.stringify(full).includes(secret));
 for (const user of [s, t, d]) await assert.rejects(run(user, detail), { code: '42501' });
-assert.equal((await run(s, "mood_diary('delete')")).entries.length, 1);
-assert.equal((await run(c, detail)).moods.length, 0);
+const remove = `delete_mood('${log.entries[0].id}')`;
+await run(t, remove);
+assert.equal((await run(c, detail)).moods.length, 2);
+await run(s, remove);
+assert.deepEqual((await run(c, detail)).moods.map((m) => m.mood), [4]);
 
 const assign = `set_video_assignment('${s}','stress',true)`;
 await assert.rejects(run(d, assign), { code: '42501' });
@@ -104,10 +115,10 @@ await run(s, 'request_meeting()');
 assert.equal((await items(d)).length, 1);
 assert.deepEqual((await run(d, detail)).reports, []);
 
-for (const table of ['private.meeting_requests', 'private.weekly_journal'])
+for (const table of ['private.meeting_requests', 'private.mood_entries'])
   await assert.rejects(db.query('select * from ' + table), { code: '42501' });
 await db.exec('set role anon');
-for (const call of [overview, 'request_meeting()', complete, 'mood_diary()', detail])
+for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail])
   await assert.rejects(db.query('select public.' + call), { code: '42501' });
 await db.close();
 console.log('Meeting, mood, student detail and video access tests passed');

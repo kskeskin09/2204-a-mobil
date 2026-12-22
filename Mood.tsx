@@ -3,18 +3,11 @@ import Svg, { Circle, Ellipse, G, Line, Path, Text as SvgText } from 'react-nati
 import { longDate, styles } from './Appointments';
 import type { Palette } from './theme';
 
-export type MoodEntry = { week: string; mood: number };
+export type MoodEntry = { at: string; mood: number };
 export const moods = ['Çok mutsuz', 'Mutsuz', 'Karışık', 'Mutlu', 'Çok mutlu'];
 
 const ink = '#3B2F20';
-const sad = [147, 178, 209];
-const calm = [246, 211, 130];
-const happy = [255, 199, 64];
-
-function faceColor(value: number) {
-  const [from, to, t] = value < 3 ? [sad, calm, (value - 1) / 2] : [calm, happy, (value - 3) / 2];
-  return `rgb(${from.map((c, i) => Math.round(c + (to[i] - c) * t)).join(',')})`;
-}
+const skin = '#FFCB57';
 
 // Any value from 1 (saddest) to 5 (happiest) works, so the face can follow the slider.
 function FaceShape({ value }: { value: number }) {
@@ -22,12 +15,14 @@ function FaceShape({ value }: { value: number }) {
   const joy = Math.max(0, smile);
   const sorrow = Math.max(0, -smile);
   const corner = 67 - smile * 6;
-  const middle = 67 + smile * 19;
+  const lower = 67 + smile * 19;
+  // The mouth opens gradually, so the expression never jumps.
+  const upper = lower - joy * joy * 24;
   const browOuter = 33 + sorrow * 4 - joy * 3;
   const browInner = 33 - sorrow * 5 - joy * 4;
   return (
     <G>
-      <Circle cx={50} cy={50} r={47} fill={faceColor(value)} />
+      <Circle cx={50} cy={50} r={47} fill={skin} />
       <Ellipse cx={24} cy={61} rx={8} ry={5} fill="#F0785A" opacity={0.12 + joy * 0.4} />
       <Ellipse cx={76} cy={61} rx={8} ry={5} fill="#F0785A" opacity={0.12 + joy * 0.4} />
       <G stroke={ink} strokeWidth={3.5} strokeLinecap="round" fill="none">
@@ -37,8 +32,8 @@ function FaceShape({ value }: { value: number }) {
       <Ellipse cx={34} cy={46} rx={4.5} ry={6 - joy * 1.5} fill={ink} />
       <Ellipse cx={66} cy={46} rx={4.5} ry={6 - joy * 1.5} fill={ink} />
       <Path
-        d={`M30 ${corner} Q50 ${middle} 70 ${corner}${joy > 0.5 ? ' Z' : ''}`}
-        fill={joy > 0.5 ? ink : 'none'}
+        d={`M30 ${corner} Q50 ${upper} 70 ${corner} Q50 ${lower} 30 ${corner} Z`}
+        fill={ink}
         stroke={ink}
         strokeWidth={4}
         strokeLinecap="round"
@@ -58,20 +53,44 @@ export function MoodFace({ value, size }: { value: number; size: number }) {
   );
 }
 
-const day = 86400000;
-const time = (week: string) => Date.parse(week + 'T12:00:00Z');
-const shortDate = (week: string) => longDate(week).split(' ').slice(0, 2).join(' ');
+export const moodLabel = (mood: number) => moods[Math.round(mood) - 1];
+
+const clock = (at: string) =>
+  new Date(at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+function localDay(at: string) {
+  const d = new Date(at);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+}
+const shortDate = (at: string) => longDate(localDay(at)).split(' ').slice(0, 2).join(' ');
+
+// A long history is easier to read as one average point per day.
+function chartPoints(entries: MoodEntry[]) {
+  const sorted = [...entries].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  if (sorted.length <= 40) return sorted;
+  const days = new Map<string, MoodEntry[]>();
+  for (const entry of sorted) {
+    const key = localDay(entry.at);
+    days.set(key, [...(days.get(key) ?? []), entry]);
+  }
+  return [...days.values()].map((list) => ({
+    at: list[0].at,
+    mood: list.reduce((sum, entry) => sum + entry.mood, 0) / list.length,
+  }));
+}
 
 export function MoodChart({ entries, colors }: { entries: MoodEntry[]; colors: Palette }) {
   const s = styles(colors);
-  const points = [...entries].sort((a, b) => a.week.localeCompare(b.week));
-  if (!points.length) return <Text style={s.muted}>Henüz grafikte gösterilecek bir duygu kaydı yok.</Text>;
+  const points = chartPoints(entries);
+  if (!points.length) return <Text style={s.muted}>Henüz kayıt yok.</Text>;
   const first = points[0];
   const last = points[points.length - 1];
-  const span = Math.max(time(last.week) - time(first.week), day);
-  const x = (week: string) => (points.length === 1 ? 182 : 48 + ((time(week) - time(first.week)) / span) * 262);
+  const start = Date.parse(first.at);
+  const span = Math.max(Date.parse(last.at) - start, 1);
+  const single = points.length === 1;
+  const x = (at: string) => (single ? 182 : 48 + ((Date.parse(at) - start) / span) * 262);
   const y = (mood: number) => 132 - (mood - 1) * 28;
-  const label = points.map((p) => `${shortDate(p.week)}: ${moods[p.mood - 1]}`).join(', ');
+  const axis = localDay(first.at) === localDay(last.at) && !single ? clock : shortDate;
+  const label = `${shortDate(first.at)}: ${moodLabel(first.mood)}. ${shortDate(last.at)}: ${moodLabel(last.mood)}.`;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={'Duygu grafiği. ' + label}>
       <Svg width="100%" style={{ aspectRatio: 330 / 168 }} viewBox="0 0 330 168">
@@ -84,7 +103,7 @@ export function MoodChart({ entries, colors }: { entries: MoodEntry[]; colors: P
           </G>
         ))}
         <Path
-          d={points.map((p, i) => `${i ? 'L' : 'M'}${x(p.week)} ${y(p.mood)}`).join(' ')}
+          d={points.map((p, i) => `${i ? 'L' : 'M'}${x(p.at)} ${y(p.mood)}`).join(' ')}
           stroke={colors.accent}
           strokeWidth={2.5}
           strokeLinejoin="round"
@@ -92,8 +111,8 @@ export function MoodChart({ entries, colors }: { entries: MoodEntry[]; colors: P
         />
         {points.map((p) => (
           <Circle
-            key={p.week}
-            cx={x(p.week)}
+            key={p.at}
+            cx={x(p.at)}
             cy={y(p.mood)}
             r={points.length > 30 ? 2.5 : 4.5}
             fill={colors.accent}
@@ -102,17 +121,17 @@ export function MoodChart({ entries, colors }: { entries: MoodEntry[]; colors: P
           />
         ))}
         <SvgText
-          x={points.length === 1 ? 182 : 36}
+          x={single ? 182 : 36}
           y={161}
           fontSize={11}
           fill={colors.muted}
-          textAnchor={points.length === 1 ? 'middle' : 'start'}
+          textAnchor={single ? 'middle' : 'start'}
         >
-          {shortDate(first.week)}
+          {axis(first.at)}
         </SvgText>
-        {points.length > 1 && (
+        {!single && (
           <SvgText x={322} y={161} fontSize={11} fill={colors.muted} textAnchor="end">
-            {shortDate(last.week)}
+            {axis(last.at)}
           </SvgText>
         )}
       </Svg>

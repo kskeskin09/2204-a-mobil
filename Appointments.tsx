@@ -68,13 +68,13 @@ export function useAppointments(client: SupabaseClient, visible: boolean, counse
       const { error } = await client.rpc(name, args).abortSignal(controller.signal);
       if (error) {
         const messages: Record<string, string> = {
-          P0002: 'Talebin durumu değişti. Listeyi kontrol et.',
-          '42501': 'Danışman atamasını ve hesap yetkilerini kontrol et.',
+          P0002: 'Bu talep artık listede değil.',
+          '42501': 'Şu an gönderilemedi. Okul danışmanınla konuşabilirsin.',
         };
-        Alert.alert('İşlem doğrulanamadı', messages[error.code] ?? 'Listeyi yenileyip kontrol et.');
+        Alert.alert('İşlem tamamlanamadı', messages[error.code] ?? 'Biraz sonra tekrar dene.');
       }
     } catch {
-      Alert.alert('Bağlantı kurulamadı', 'Listeyi yenileyip kontrol et.');
+      Alert.alert('Bağlantı kurulamadı', 'Biraz sonra tekrar dene.');
     } finally {
       clearTimeout(timer);
       await refresh();
@@ -111,7 +111,7 @@ export function Appointments({
   if (failed || !data)
     return failed ? (
       <View style={s.card}>
-        <Text style={s.text}>Randevular alınamadı. Bağlantıyı ve okul sisteminin kurulumunu kontrol et.</Text>
+        <Text style={s.text}>Randevular alınamadı.</Text>
         {action('Tekrar dene', refresh)}
       </View>
     ) : (
@@ -171,7 +171,6 @@ export function Appointments({
         <View style={s.card}>
           <Text style={s.text}>Danışmanınla yüz yüze konuşmak istersen ona haber verebilirsin.</Text>
           {action('Randevu istiyorum', () => void mutate('request_meeting'), true)}
-          <Text style={s.muted}>Danışmanın talebini okul hesabındaki e-posta adresinle görecek.</Text>
         </View>
       ) : (
         <Text style={s.text}>Randevu için önce okulunun sana bir danışman ataması gerekiyor.</Text>

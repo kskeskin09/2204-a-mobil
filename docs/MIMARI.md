@@ -35,7 +35,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | AsyncStorage | Cihazdaki tema tercihi ve hesap başına tanıtım turu görüldü yedeği |
 | Auth kullanıcı bilgisi | `student_tour_seen` tanıtım turunun hesapta görüldüğünü tutar. Yetki kararında kullanılmaz. |
 | SecureStore | Auth oturumu ve hesap başına izleme işaretleri. İzleme bilgisi diğer cihazlara eşitlenmez. |
-| Supabase | Profiller, atamalar, bildirimler, randevular ve haftalık kayıtlar. Günlük notu uygulama rollerinde öğrenciyle sınırlıdır. Paylaşılan duygu seçimini güncel danışman da okur. Bu, veritabanı yöneticilerinden gizleyen uçtan uca şifreleme anlamına gelmez. |
+| Supabase | Profiller, atamalar, bildirimler, randevular ve duygu kayıtları. Günlük notu uygulama rollerinde öğrenciyle sınırlıdır. Paylaşılan duygu seçimini güncel danışman da okur. Bu, veritabanı yöneticilerinden gizleyen uçtan uca şifreleme anlamına gelmez. |
 
 ## Veritabanı sözleşmeleri
 
@@ -46,7 +46,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | `public.reports` | Öğrenci `submit_report(p_message, p_hide_name, p_report_id)` ile gönderir. Danışman yalnızca kendisine yönlendirilen kayıtları RLS üzerinden okur. |
 | `private.meeting_requests` | `meeting_overview()`, `request_meeting()`, `complete_meeting(p_id)`. Öğrenci başına tek açık talep. |
 | `private.appointments` | Önceki gün ve ders seçmeli sürümün kaydı. Uygulama artık okumaz ve yazmaz. |
-| `private.weekly_journal` | `mood_diary(p_action, p_mood, p_note)` ile listeleme, geçerli haftayı kaydetme veya silme. Pazartesi başlangıçlı hafta, 1–5 duygu ve en çok 500 karakter. `mood_shared` yalnızca yeni ekranda kaydedilen haftalarda açıktır. |
+| `private.mood_entries` | `mood_log()`, `record_mood(p_id, p_mood, p_note)`, `delete_mood(p_id)`. Saatte bir kayıt, 1–5 arası ondalıklı duygu ve en çok 500 karakter. `shared` değeri `false` olanlar danışmana açılmaz. Son kayıt silinirse yeniden gönderilebilir. |
 | `private.video_assignments` | `assigned_videos()` ile yetkili liste, `set_video_assignment(p_student, p_video, p_enabled)` ile ekleme ve kaldırma. Öğrenci ve danışman güncel atamayla eşleşmeli. |
 
 **Bildirim** — 1–2000 karakter, salt boşluk kabul edilmez. Değişmeden yeniden gönderilen taslak aynı UUID'yi kullanır. Yeni kimlik oluşursa tekilleştirme garantisi o denemeye taşınmaz. Gizli gönderimde `student_id` boş kalır. Kategori ve risk alanları otomatik doldurulmuyor.
