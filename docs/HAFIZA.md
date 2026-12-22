@@ -17,16 +17,22 @@
 
 ## Korunacak ürün kararları
 
-- **Öğrenci menüsü** — Bildirim, Randevularım, Katalog, Ayarlar. Danışmanda ilk sekme Gelen kutusu. Seçilen sekmenin simgesi ile adı birlikte yuvarlatılmış vurgunun içinde. Geçiş kısa ve yatay.
-- **Randevu** — Ders saatleri özellikle istenmedi. Hafta içi, 1–10. ders seçilir. Danışman onay verene kadar istek ayrı gösterilir. Bir onay aynı danışmanın bütün gününü doldurur. Başka bir danışmanın aynı günü açık kalabilir.
-- **Kartlar** — Yalnızca randevulu tarihler, en yeni tarih üstte. Örnek tarih “14 Aralık 2026 Pazartesi”. Sağ üstte Aktif, İptal edildi veya Bitti. Geçmiş kartlar soluk. Bitti katılım kanıtı sayılmaz.
-- **Bildirimler** — Öğrencinin danışmana gönderdiği metin ile randevu değişikliği uyarısı iki ayrı akıştır. İptal ve ret uygulama içinde kalır. Kullanıcı telefona anlık bildirim almayı bekliyorsa bu ihtiyaç ayrıca ele alınmalı.
+- **Öğrenci menüsü** — Bildirim, Randevularım, Katalog, Ayarlar. Danışmanda ilk sekme Gelen kutusu, üçüncü sekme Öğrenciler. Seçilen sekmenin simgesi ile adı birlikte yuvarlatılmış vurgunun içinde. Geçiş kısa ve yatay.
+- **Randevu** — 22 Aralık 2026 kararıyla gün ve ders seçimi kaldırıldı. Öğrenci yalnızca Randevu istiyorum der. Danışman yüz yüze görüşüp Görüştüm ile onaylar, kayıt geçmişe geçer.
+- **Bildirimler** — Öğrencinin danışmana gönderdiği metin ile randevu değişikliği uyarısı iki ayrı akıştır. Kullanıcı telefona anlık bildirim almayı bekliyorsa bu ihtiyaç ayrıca ele alınmalı.
 - **Katalog** — Tek alt sekme. Her açılışta soldaki Öneriler seçilir. Öğrenci yalnızca kendi danışmanının atamalarını görür. Hepsi tüm havuzu gösterir. Önceki sabit örnek atamalar kaldırıldı. Harici YouTube oynatımı doğrulanamadığından İzledim işaretini kullanıcı koyar.
-- **Günlük** — Gönüllü ve kişisel. Haftada bir kayıt güncellenebilir. Danışmana otomatik aktarım veya psikolojik değerlendirme yapılmaz.
+- **Günlük** — Gönüllü ve kişisel. Haftada bir kayıt güncellenebilir. 22 Aralık 2026 kararıyla duygu seçimi danışmana açılır, not kişisel kalır. Otomatik psikolojik değerlendirme yapılmaz.
 - **Kimlik** — Adımı gizle yalnızca bildirim kaydındaki öğrenci bağlantısını kaldırır. Serbest metin kişiyi tanıtabilir. Randevuda danışman öğrencinin okul hesabını görür.
 
 ## Geçmiş ve belgeleme
 
 `02afdc8` ilk demo → `1bebe19` Supabase girişi → `51c1f59` klavye ve şifre düzeltmeleri → `8a4cf78` danışman ve öğrenci özellikleri. Belge güncellemelerinden sonraki güncel kaynak için `git log -5 --oneline` kullan.
+
+## 22 Aralık 2026 • Görüşme, duygu ve öğrenci sayfaları
+
+- Proje sahibi randevuyu sadeleştirdi, duygu seçimini danışmana açtı, yüzlü kaydırıcı, grafik ve öğrenci detay sayfası istedi.
+- Eski günlük kayıtları “yalnızca sen görebilirsin” sözüyle alındığı için danışmana açılmadı. Not hiçbir zaman açılmaz.
+- Tip kontrolü, katalog ve PGlite testleri geçti. Ekranlar örnek verilerle tarayıcıda denendi. Gerçek cihaz ve canlı Supabase denenmedi.
+- Sıradaki iş, yeni SQL dosyasını canlı veritabanına uygulamak ve [geçiş notunu](ISLETIM.md) izleyerek yeni APK'yı denemek.
 
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.

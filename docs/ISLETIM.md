@@ -4,9 +4,11 @@
 
 ## Supabase
 
-**Yeni proje** — [README'deki kurulumla](../README.md) başla. [Migration klasöründeki](../supabase/migrations) SQL dosyalarını dosya adına göre artan sırayla uygula. Önce bildirim tabloları, ardından tekrar gönderme, roller, randevular ve öğrenci desteği gelir.
+**Yeni proje** — [README'deki kurulumla](../README.md) başla. [Migration klasöründeki](../supabase/migrations) SQL dosyalarını dosya adına göre artan sırayla uygula. Önce bildirim tabloları, ardından tekrar gönderme, roller, randevular, öğrenci desteği ve görüşme talepleri gelir.
 
 **Mevcut proje** — SQL Editor'da aşağıdaki iki salt okunur sorguyu ayrı çalıştır. Daha önce uygulanan dosyaları yeniden yürütme. Eksik nesne varsa [şema geçmişiyle](../supabase/migrations) karşılaştır. Bir tablonun bulunması, fonksiyonunun güncel sürümde olduğunu kanıtlamaz.
+
+**22 Aralık 2026 geçişi** — [20261222000000_meetings_moods_students.sql](../supabase/migrations/20261222000000_meetings_moods_students.sql) dosyası eski randevu ve günlük fonksiyonlarını kaldırır. SQL uygulanınca eski APK'larda bu iki bölüm çalışmaz. Dosyayı uygula, ardından yeni APK'yı kur. Günü geçmemiş açık istekler yeni listeye taşınır. Eski randevular `private.appointments` tablosunda saklanır ama uygulamada görünmez.
 
 ### 1. Fonksiyon ve çağrı yetkileri
 
@@ -14,10 +16,11 @@
 with expected(signature) as (
   values
     ('public.submit_report(text,boolean,uuid)'),
-    ('public.appointment_overview(integer)'),
-    ('public.request_appointment(date,integer)'),
-    ('public.appointment_action(uuid,text)'),
-    ('public.weekly_diary(text,integer,text)'),
+    ('public.meeting_overview()'),
+    ('public.request_meeting()'),
+    ('public.complete_meeting(uuid)'),
+    ('public.mood_diary(text,integer,text)'),
+    ('public.student_detail(uuid)'),
     ('public.assigned_videos()'),
     ('public.set_video_assignment(uuid,text,boolean)')
 ), resolved as (
@@ -29,7 +32,7 @@ select signature, fn is not null as mevcut,
 from resolved order by signature;
 ```
 
-Yedi satırın her birinde sırasıyla `true`, `true`, `false` beklenir. Bu kontrol çağırma iznini ölçer. Hesapların birbirinin kayıtlarına erişemediğini ayrıca test et.
+Sekiz satırın her birinde sırasıyla `true`, `true`, `false` beklenir. Bu kontrol çağırma iznini ölçer. Hesapların birbirinin kayıtlarına erişemediğini ayrıca test et.
 
 ### 2. Eksik roller ve atamalar
 

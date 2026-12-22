@@ -6,7 +6,7 @@ import type { Palette } from './theme';
 
 type Report = { id: string; student_id: string | null; created_at: string; message: string };
 const pageSize = 10;
-const dateFormat = new Intl.DateTimeFormat('tr-TR', {
+export const dateFormat = new Intl.DateTimeFormat('tr-TR', {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 });
 

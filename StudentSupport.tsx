@@ -1,11 +1,13 @@
+import Slider from '@react-native-community/slider';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { longDate, styles } from './Appointments';
+import { MoodChart, MoodFace, moods } from './Mood';
 import type { Palette } from './theme';
 import { videoPool, type Video } from './videos';
 
-async function supportRpc(client: SupabaseClient, name: string, args?: Record<string, unknown>) {
+export async function supportRpc(client: SupabaseClient, name: string, args?: Record<string, unknown>) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
@@ -16,13 +18,13 @@ async function supportRpc(client: SupabaseClient, name: string, args?: Record<st
 }
 
 type Props = { client: SupabaseClient; colors: Palette };
-type Entry = { week: string; mood: number; note: string };
+type Entry = { week: string; mood: number; note: string; shared: boolean };
 type Diary = { week: string; entries: Entry[] };
-const moods = ['Çok zor', 'Zor', 'Karışık', 'İyi', 'Çok iyi'];
+const middleMood = 3;
 
 export function Journal({ client, colors }: Props) {
   const [diary, setDiary] = useState<Diary>();
-  const [mood, setMood] = useState(0);
+  const [mood, setMood] = useState(middleMood);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -30,16 +32,16 @@ export function Journal({ client, colors }: Props) {
   async function load(action: 'list' | 'save' | 'delete') {
     setBusy(true);
     try {
-      const { data, error } = await supportRpc(client, 'weekly_diary', {
+      const { data, error } = await supportRpc(client, 'mood_diary', {
         p_action: action,
-        p_mood: mood,
+        p_mood: Math.round(mood),
         p_note: note.trim(),
       });
       if (error) throw error;
       const value: Diary = data;
       const current = value.entries.find((e) => e.week === value.week);
       setDiary(value);
-      setMood(current?.mood ?? 0);
+      setMood(current?.mood ?? middleMood);
       setNote(current?.note ?? '');
       setFailed(false);
       if (action !== 'list')
@@ -56,9 +58,10 @@ export function Journal({ client, colors }: Props) {
   const existing = diary?.entries.some((e) => e.week === diary.week);
   return (
     <View style={s.card}>
-      <Text style={s.title}>Bu hafta nasıl geçti?</Text>
+      <Text style={s.title}>Kendini nasıl hissediyorsun?</Text>
       <Text style={s.muted}>
-        Günlük isteğe bağlıdır. Kaydın okul sisteminde saklanır. Uygulamada yalnızca sen görebilirsin.
+        Günlük isteğe bağlıdır. Kaydettiğin duyguyu danışmanın da görür. Notunu uygulamada yalnızca sen
+        görürsün.
       </Text>
       {failed && (
         <Text accessibilityRole="alert" style={s.text}>
@@ -74,19 +77,27 @@ export function Journal({ client, colors }: Props) {
       {diary && (
         <>
           <Text style={s.muted}>{longDate(diary.week)} haftası</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {moods.map((label, i) => (
-              <Pressable
-                key={label}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: mood === i + 1 }}
-                disabled={busy}
-                onPress={() => setMood(i + 1)}
-                style={[s.option, mood === i + 1 && s.selected]}
-              >
-                <Text style={s.link}>{label}</Text>
-              </Pressable>
-            ))}
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            <MoodFace value={mood} size={132} />
+            <Text style={s.title}>{moods[Math.round(mood) - 1]}</Text>
+          </View>
+          <View style={s.row}>
+            <MoodFace value={1} size={32} />
+            <Slider
+              style={{ flex: 1, height: 48 }}
+              minimumValue={1}
+              maximumValue={5}
+              value={mood}
+              disabled={busy}
+              onValueChange={setMood}
+              onSlidingComplete={(value) => setMood(Math.round(value))}
+              minimumTrackTintColor={colors.accent}
+              maximumTrackTintColor={colors.muted}
+              thumbTintColor={colors.accent}
+              accessibilityLabel="Duygu durumu, soldan sağa mutsuzdan mutluya"
+              accessibilityValue={{ text: moods[Math.round(mood) - 1] }}
+            />
+            <MoodFace value={5} size={32} />
           </View>
           <TextInput
             multiline
@@ -101,8 +112,8 @@ export function Journal({ client, colors }: Props) {
           />
           <Pressable
             accessibilityRole="button"
-            disabled={busy || !mood}
-            style={[s.action, s.primary, (!mood || busy) && s.dim]}
+            disabled={busy}
+            style={[s.action, s.primary, busy && s.dim]}
             onPress={() => load('save')}
           >
             <Text style={[s.link, { color: colors.onAccent }]}>{existing ? 'Güncelle' : 'Kaydet'}</Text>
@@ -122,6 +133,8 @@ export function Journal({ client, colors }: Props) {
               <Text style={s.link}>Bu haftayı sil</Text>
             </Pressable>
           )}
+          <Text style={s.title}>Zaman içinde duygun</Text>
+          <MoodChart entries={diary.entries} colors={colors} />
           {diary.entries
             .filter((e) => e.week !== diary.week)
             .map((e) => (
@@ -129,6 +142,7 @@ export function Journal({ client, colors }: Props) {
                 <Text style={s.muted}>{longDate(e.week)} haftası</Text>
                 <Text style={s.title}>{moods[e.mood - 1]}</Text>
                 {!!e.note && <Text style={s.text}>{e.note}</Text>}
+                {!e.shared && <Text style={s.muted}>Bu kaydı yalnızca sen görürsün.</Text>}
               </View>
             ))}
         </>
@@ -137,7 +151,7 @@ export function Journal({ client, colors }: Props) {
   );
 }
 
-type Assignment = { id: string; label: string | null; videos: string[] };
+export type Assignment = { id: string; label: string | null; videos: string[] };
 
 export function Recommendations({
   client,

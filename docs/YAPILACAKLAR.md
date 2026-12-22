@@ -6,7 +6,7 @@
 
 ## Önce doğrula
 
-- [ ] **Canlı kurulum.** İşletim rehberindeki sorgularda yedi RPC bulunuyor, oturumlu rol çağırabiliyor, anonim rol çağıramıyor. Eksik veya hatalı öğrenci atama sayısı sıfır. Tablo kontrolü daha önce geçti.
+- [ ] **Canlı kurulum.** İşletim rehberindeki sorgularda sekiz RPC bulunuyor, oturumlu rol çağırabiliyor, anonim rol çağıramıyor. Eksik veya hatalı öğrenci atama sayısı sıfır. Tablo kontrolü daha önce geçti.
 - [ ] **Cihazda test.** Test ortamında iki öğrenci (A, B), ortak danışman (C), farklı danışman (D) ve bir idareci kullan. Aşağıdaki akışları gerçek öğrenci verisi olmadan tamamla.
 - [ ] **Gerçek kullanıma geçmeden önce.** Okulla veri saklama ve silme sürelerini, kimlerin erişeceğini, danışman değişimini ve acil durumlarda izlenecek yolu netleştir. Günlük geçmişinin silinmesi ve hesap kapatma davranışını karara bağla.
 
@@ -16,10 +16,10 @@
 | --- | --- |
 | A gizli, B kimlikli örnek mesaj yollar. | C iki mesajı görür. Yalnızca B'nin hesap kodu görünür. D ve idareci bu mesajlara erişemez. |
 | A aynı mesajı bağlantı kesintisinden sonra değiştirmeden tekrar gönderir. | C tek kayıt görür. Taslak varken çıkış onay ister. |
-| A ve B aynı hafta içi günü farklı dersleri seçer. C yalnızca A'yı onaylar. | A'da Aktif kartı, B'de ret uyarısı görünür. C'nin o günü tüm dersler için doludur. |
-| C randevuyu iptal eder. A uygulamayı yeniden açar. | İptal edildi kartı ve okunmamış uyarı görünür. Okudum seçimi kalıcıdır. B aynı gün için yeni istek gönderebilir. |
-| Geçmiş tarihli test kaydını görüntüle. | Onaylı kayıt soluk ve Bitti etiketli. Geçmiş iptal, İptal edildi etiketini korur. |
-| A aynı haftayı iki kez kaydeder, sonra siler. | Tek kayıt güncellenir ve silinir. B, C ve idareci A'nın günlüğünü okuyamaz. |
+| A ve B Randevu istiyorum der. | C iki talebi görür, D görmez. A'nın düğmesi yerine iletildi bilgisi gelir. |
+| C, A için Görüştüm der, önce Hayır sonra Evet seçer. | Hayır hiçbir şeyi değiştirmez. Evet talebi iki tarafta da geçmişe taşır. A yeniden isteyebilir. |
+| A duygusunu iki kez kaydeder, sonra siler. | Yüz kaydırıcıyla değişir. Tek kayıt güncellenir ve silinir. C grafikte duyguyu görür, notu göremez. B, D ve idareci hiçbirini göremez. |
+| C, A'nın detay sayfasını açar. | Yalnızca A'nın adıyla gönderdikleri görünür. A'nın gizli mesajına dair bir iz yoktur. |
 | C yalnız A'ya video atar, ardından kaldırır. | A'nın Öneriler listesi yenilemeyle değişir. B'nin listesi etkilenmez. Hepsi genel havuzu korur. |
 | A İzledim işaretler, hesap değiştirir ve geri döner. | İşaret A'nın iki listesinde kalır, B'ye taşınmaz. YouTube'u açmak işaret koymaz. |
 | Küçük ekran, büyük yazı, koyu tema, klavye ve hızlı sekme geçişlerini dene. | Alanlar erişilebilir, vurgu simge ve etiketi birlikte kapsar, Katalog tekrar Öneriler ile açılır. |
