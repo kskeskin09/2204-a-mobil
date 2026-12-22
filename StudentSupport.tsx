@@ -60,8 +60,8 @@ export function Journal({ client, colors }: Props) {
     <View style={s.card}>
       <Text style={s.title}>Kendini nasıl hissediyorsun?</Text>
       <Text style={s.muted}>
-        Günlük isteğe bağlıdır. Kaydettiğin duyguyu danışmanın da görür. Notunu uygulamada yalnızca sen
-        görürsün.
+        Günlük isteğe bağlıdır. Burada paylaştıkların sen ve psikolojik danışmanının arasında kalır. Yabancı
+        hiç kimse göremez.
       </Text>
       {failed && (
         <Text accessibilityRole="alert" style={s.text}>
