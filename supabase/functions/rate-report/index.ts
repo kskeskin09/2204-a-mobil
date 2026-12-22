@@ -50,6 +50,15 @@ export const videos: Record<string, string> = {
   grit: 'Bir hedefe doğru ilerlemek, azim ve sabır',
 };
 
+// A video is suggested only for the types it was made for. In tests the AI otherwise chose "stress" for almost anything.
+export const videoTypes: Record<string, string[]> = {
+  stress: ['academic_anxiety'],
+  introverts: ['loneliness', 'low_confidence'],
+  speaking: ['low_confidence', 'friendship'],
+  procrastination: ['motivation', 'academic_anxiety'],
+  grit: ['motivation', 'future', 'academic_anxiety'],
+};
+
 const models = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 
 const instructions = `Bir lisedeki psikolojik danışmana öğrencilerin yazdığı mesajları ön değerlendirmeden geçiriyorsun.
@@ -106,7 +115,7 @@ export function parseRating(result: any): Rating | null {
   if (typeof type !== 'string' || !Object.hasOwn(types, type)) return null;
   if (!Number.isInteger(urgency) || urgency < 1 || urgency > 5) return null;
   const fitting: unknown[] = Array.isArray(value.videos) ? value.videos : [];
-  const known = fitting.filter((id): id is string => typeof id === 'string' && Object.hasOwn(videos, id));
+  const known = fitting.filter((id): id is string => typeof id === 'string' && Object.hasOwn(videoTypes, id) && videoTypes[id].includes(type));
   // Product decision: a minor matter needs no video.
   return { type, urgency, videos: urgency === 1 ? [] : [...new Set(known)] };
 }

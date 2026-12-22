@@ -13,7 +13,7 @@ const env = {
 };
 let handler;
 globalThis.Deno = { env: { get: (name) => env[name] }, serve: (value) => (handler = value) };
-const { types, videos, advice, isDanger, parseRating } = await import('./index.ts');
+const { types, videos, videoTypes, advice, isDanger, parseRating } = await import('./index.ts');
 console.error = () => {};
 
 const id = '00000000-0000-4000-8000-000000000001';
@@ -48,6 +48,8 @@ test('app, function and database share the same types and videos', () => {
     Object.fromEntries(Object.entries(reportTypes).map(([key, { route }]) => [key, route])),
   );
   assert.deepEqual(Object.keys(videos).sort(), videoPool.map((v) => v.id).sort());
+  assert.deepEqual(Object.keys(videoTypes).sort(), Object.keys(videos).sort());
+  for (const type of Object.values(videoTypes).flat()) assert.ok(type in types, type);
   const file = readdirSync('supabase/migrations').filter((name) => name.includes('report_ratings')).at(-1);
   const check = readFileSync('supabase/migrations/' + file, 'utf8').match(/check \(category in \(([^)]*)\)/)[1];
   assert.deepEqual(check.match(/\w+/g).sort(), Object.keys(types).sort());
@@ -64,8 +66,9 @@ test('every type keeps its videos, and only what Tosbi does changes', () => {
 test('only valid AI answers are accepted', () => {
   const read = (response) => parseRating({ response });
   assert.deepEqual(read('Yanıt:\n```json\n' + reply('fear', 2) + '\n```'), { type: 'fear', urgency: 2, videos: [] });
-  assert.deepEqual(read({ type: 'fear', urgency: 2, videos: ['stress', 'uydurma', 'stress'] }).videos, ['stress']);
-  assert.deepEqual(read(reply('fear', 1, 'stress')).videos, []);
+  assert.deepEqual(read({ type: 'academic_anxiety', urgency: 2, videos: ['stress', 'uydurma', 'stress'] }).videos, ['stress']);
+  for (const type of ['psychological_bullying', 'grief', 'substance', 'abuse']) assert.deepEqual(read(reply(type, 3, 'stress')).videos, []);
+  assert.deepEqual(read(reply('academic_anxiety', 1, 'stress')).videos, []);
   for (const bad of ['', 'merhaba', '{bozuk}', reply('fear', 6), reply('fear', 2.5), reply('uydurma', 2), reply('toString', 2)])
     assert.equal(read(bad), null);
 });
