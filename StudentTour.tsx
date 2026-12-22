@@ -31,53 +31,43 @@ const steps: readonly { tab: TourTab; pose: keyof typeof poses; title: string; b
     tab: 'report',
     pose: 'wave',
     title: 'Merhaba, ben Tosbi!',
-    body: ["Okulda Ben'e hoş geldin. Acelemiz yok, sana burayı adım adım gezdireyim."],
+    body: ["Okulda Ben'e hoş geldin. Gel, sana burayı gezdireyim."],
   },
   {
     tab: 'report',
     pose: 'point',
     title: 'Anlatmak istediğinde',
-    body: [
-      'Bildirim sekmesinde aklından geçenleri okul danışmanına yazabilirsin.',
-      "Adımı gizle'yi açarsan mesajın hesabın belli olmadan gider.",
-    ],
+    body: ['Aklından geçenleri buradan danışmanına yazabilirsin. İstersen adını gizleyebilirsin.'],
   },
   {
     tab: 'report',
     pose: 'point',
     title: 'Kendini nasıl hissediyorsun?',
-    body: [
-      'Yine Bildirim sekmesinde, Haftalık duygu günlüğüm kartında kaydırıcıyla duygunu seçebilirsin. Değişimini grafikte görürsün.',
-      'Duygun ve notun seninle psikolojik danışmanının arasında kalır, yabancı hiç kimse göremez.',
-    ],
+    body: ['Duygunu da buradan paylaşabilir, zamanla nasıl değiştiğini görebilirsin.'],
   },
   {
     tab: 'appointments',
     pose: 'point',
     title: 'Yüz yüze konuşmak istersen',
-    body: [
-      "Randevularım sekmesinde Randevu istiyorum'a dokunman yeterli. Danışmanın isteğini görür ve seninle yüz yüze görüşür.",
-    ],
+    body: ["Randevu istiyorum'a dokunman yeterli. Danışmanın seninle görüşecek."],
   },
   {
     tab: 'catalog',
     pose: 'point',
     title: 'Sana iyi gelecek videolar',
-    body: [
-      "Katalog'da danışmanının senin için seçtiği videolar var. Hepsi'ne dokunursan bütün videolara bakabilirsin.",
-    ],
+    body: ['Danışmanının senin için seçtiği videoları burada bulursun.'],
   },
   {
     tab: 'settings',
     pose: 'point',
     title: 'Burası da Ayarlar',
-    body: ['Temayı ve şifreni buradan değiştirebilirsin. Beni yeniden dinlemek istersen de burada bulursun.'],
+    body: ['Görünümü ve şifreni buradan değiştirebilirsin. Beni yeniden dinlemek istersen de buradayım.'],
   },
   {
     tab: 'report',
     pose: 'cheer',
     title: 'Düşüncelerin çok önemli',
-    body: ['Büyük ya da küçük, hissettiğin her şey önemli. Burada yanlış cevap yok, istediğin yerden başlayabilirsin.'],
+    body: ['Büyük ya da küçük, hissettiğin her şey önemli. İstediğin yerden başlayabilirsin.'],
   },
   {
     tab: 'report',
