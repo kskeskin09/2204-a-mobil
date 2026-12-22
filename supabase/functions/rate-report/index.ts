@@ -114,7 +114,7 @@ export function parseRating(result: any): Rating | null {
 // The app skips watched and already suggested videos, so that information never leaves the phone.
 export function advice({ type, urgency, videos }: Rating) {
   const route = types[type]?.[0] ?? 'counselor';
-  return { action: route === 'video' && urgency === 5 ? 'counselor' : route, videos };
+  return { action: urgency === 5 ? 'urgent' : route, videos };
 }
 
 async function askAi(message: string): Promise<Rating | null> {

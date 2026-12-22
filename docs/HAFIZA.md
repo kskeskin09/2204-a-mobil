@@ -53,7 +53,7 @@
 ## 22 Aralık 2026 • Yapay zekâ önerileri
 
 - Proje sahibi 1–5 arası aciliyet önerisi, olay türü ve ücretsiz bir yapay zekâ istedi. Cloudflare Workers AI seçildi, çünkü ücretsiz ve metinleri saklamadığını, eğitimde kullanmadığını yazıyor.
-- 24 tür üç gruba ayrıldı. Acil türlerde Tosbi 112, Alo 183 ve danışmanı gösterir. Zorbalık gibi türlerde danışmana yönlendirir. Akademik kaygı gibi türlerde video önerir. Aciliyet 5 ise video yerine danışmana yönlendirir.
+- 24 tür üç gruba ayrıldı. Acil türlerde Tosbi 112, Alo 183 ve danışmanı gösterir. Zorbalık gibi türlerde danışmana yönlendirir. Akademik kaygı gibi türlerde video önerir. Aciliyet 5 ise tür ne olursa olsun danışman, 112 ve Alo 183 birlikte gösterilir.
 - Uygun, izlenmemiş ve henüz önerilmemiş video her türde Önerilenler'e eklenir. İzlenenler en alttaki İzlendi bölümüne iner.
 - Tip, fonksiyon, katalog ve PGlite testleri uydurma verilerle geçti. Gerçek yapay zekâ ilk ölçümde 28 uydurma mesajın hepsinde beklenen türü ve aciliyet aralığını verdi. Mesajların çoğu açık ifadeliydi. Şantaj türü ve bir video seçimi sonra düzeltildi, zor mesajlarla ikinci ölçüm bekliyor. Uygulamanın canlı Supabase ve gerçek cihazdaki akışı doğrulanmadı.
 

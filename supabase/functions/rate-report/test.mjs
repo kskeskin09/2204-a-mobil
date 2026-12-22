@@ -56,9 +56,9 @@ test('app, function and database share the same types and videos', () => {
 test('every type keeps its videos, and only what Tosbi does changes', () => {
   const action = (type, urgency) => advice({ type, urgency, videos: ['stress'] });
   assert.deepEqual(action('academic_anxiety', 4), { action: 'video', videos: ['stress'] });
-  assert.deepEqual(action('academic_anxiety', 5), { action: 'counselor', videos: ['stress'] });
+  assert.deepEqual(action('academic_anxiety', 5), { action: 'urgent', videos: ['stress'] });
   assert.deepEqual(action('physical_bullying', 2), { action: 'counselor', videos: ['stress'] });
-  assert.deepEqual(action('abuse', 5), { action: 'urgent', videos: ['stress'] });
+  assert.deepEqual(action('abuse', 4), { action: 'urgent', videos: ['stress'] });
 });
 
 test('only valid AI answers are accepted', () => {
