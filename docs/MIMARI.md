@@ -52,7 +52,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | `private.mood_entries` | `mood_log()`, `record_mood(p_id, p_mood, p_note)`, `delete_mood(p_id)`. Saatte bir kayıt, 1–5 arası ondalıklı duygu ve en çok 500 karakter. `shared` değeri `false` olanlar danışmana açılmaz. Son kayıt silinirse yeniden gönderilebilir. |
 | `private.video_assignments` | `assigned_videos()` ile yetkili liste, `set_video_assignment(p_student, p_video, p_enabled)` ile ekleme ve kaldırma. Öğrenci ve danışman güncel atamayla eşleşmeli. |
 
-**Bildirim** — 1–2000 karakter, salt boşluk kabul edilmez. Değişmeden yeniden gönderilen taslak aynı UUID'yi kullanır. Yeni kimlik oluşursa tekilleştirme garantisi o denemeye taşınmaz. Gizli gönderimde `student_id` boş kalır. 
+**Bildirim** — 1–2000 karakter, salt boşluk kabul edilmez. Değişmeden yeniden gönderilen taslak aynı UUID'yi kullanır. Yeni kimlik oluşursa tekilleştirme garantisi o denemeye taşınmaz. Gizli gönderimde `student_id` boş kalır.
 
 **Değerlendirme** — Gönderimden sonra uygulama `rate-report` fonksiyonuna yalnızca bildirim kimliğini verir. Fonksiyon metni adsız olarak Cloudflare'e sorar, `save_ai_rating` ile yalnızca boş alanları doldurur. Danışman `rate_report` ile değiştirir, `set_report_handled` ile kapatır. `priority` sütunu sırayı belirler. Açık intihar ve kendine zarar verme ifadeleri yapay zekâ yanıt vermese de acil sayılır. Bu ifade listesi her durumu yakalamaz.
 
