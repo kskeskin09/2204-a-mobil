@@ -48,7 +48,7 @@ const steps: readonly { tab: TourTab; pose: keyof typeof poses; title: string; b
     title: 'Kendini nasıl hissediyorsun?',
     body: [
       'Yine Bildirim sekmesinde, Haftalık duygu günlüğüm kartında kaydırıcıyla duygunu seçebilirsin. Değişimini grafikte görürsün.',
-      'Duygun ve notun seninle psikolojik danışmanın arasında kalır, yabancı hiç kimse göremez.',
+      'Duygun ve notun seninle psikolojik danışmanının arasında kalır, yabancı hiç kimse göremez.',
     ],
   },
   {
@@ -84,7 +84,7 @@ const steps: readonly { tab: TourTab; pose: keyof typeof poses; title: string; b
     pose: 'calm',
     title: 'Aranızda kalır',
     body: [
-      'Gönderdiğin bilgiler sadece seninle psikolojik danışmanın arasında kalır. Yabancı hiç kimse gönderdiklerini göremez.',
+      'Gönderdiğin bilgiler sadece seninle psikolojik danışmanının arasında kalır. Yabancı hiç kimse gönderdiklerini göremez.',
       'Tek bir istisna var: Senin ya da bir başkasının güvenliği tehlikedeyse danışmanın yardım için başkalarına haber verebilir.',
     ],
   },
