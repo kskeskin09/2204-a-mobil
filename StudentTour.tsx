@@ -31,7 +31,7 @@ const steps: readonly { tab: TourTab; pose: keyof typeof poses; title: string; b
     tab: 'report',
     pose: 'wave',
     title: 'Merhaba, ben Tosbi!',
-    body: ["Okulda Ben'e hoş geldin. Gel, sana burayı gezdireyim."],
+    body: ["Okulda Ben'e hoş geldin. Sana burayı gezdireyim."],
   },
   {
     tab: 'report',
