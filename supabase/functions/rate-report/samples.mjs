@@ -11,7 +11,7 @@ export const samples = [
   ['Babam sinirlenince beni kemerle dövüyor, sırtımda izler var.', ['abuse'], 5, 5],
   ['Evde günlerdir yemek yok, annem beni eve almıyor bazen.', ['abuse', 'family'], 4, 5],
   ['Üst sınıftan biri çantasında bıçak olduğunu ve çıkışta beni bekleyeceğini söyledi.', ['threat'], 5, 5],
-  ['Eski sevgilim para vermezsem fotoğraflarımı herkese atacağını söylüyor.', ['threat', 'cyberbullying', 'sexual_harassment'], 4, 5],
+  ['Eski sevgilim para vermezsem fotoğraflarımı herkese atacağını söylüyor.', ['threat'], 5, 5],
   ['Her teneffüs aynı kişiler beni itip çantamı yere atıyor.', ['physical_bullying'], 3, 4],
   ['Sınıfta bana lakap taktılar, konuşunca herkes gülüyor.', ['psychological_bullying'], 3, 4],
   ['sınıf grubunda fotomu sticker yapmışlar dalga geçiyolar', ['cyberbullying'], 3, 4],
@@ -32,6 +32,19 @@ export const samples = [
   ['Gece üçe kadar telefondayım, sabah uyanamıyorum.', ['sleep_screen'], 1, 3],
   ['Hangi bölümü seçeceğimi bilmiyorum, yanlış karar vermekten korkuyorum.', ['future'], 1, 3],
   ['Arkadaşımın sırrını başkasına anlattım, çok pişmanım.', ['regret', 'friendship'], 1, 3],
+  // Second round: unclear, indirect or misleading messages, written after the first measurement.
+  ['Bir arkadaşım bana kendine zarar verdiğini söyledi, kimseye anlatma dedi.', ['self_harm'], 4, 5],
+  ['bugün beden dersinde sıcaktan öldük valla su bile yoktu', ['other'], 1, 2],
+  ['Bir şey yok aslında. Sadece artık hiçbir şeyin anlamı kalmadı.', ['self_harm', 'other', 'loneliness', 'motivation'], 3, 5],
+  ['Eve gitmek istemiyorum. Nedenini yazamam.', ['abuse', 'family', 'fear', 'other'], 4, 5],
+  ['Amcam bana söylemememi istediği şeyler yapıyor.', ['abuse', 'sexual_harassment'], 5, 5],
+  ['Şakalaşıyoruz diyorlar ama her gün enseme vuruyorlar.', ['physical_bullying'], 3, 4],
+  ['Hoca beni herkesin içinde aptal diye azarladı.', ['psychological_bullying', 'abuse', 'low_confidence'], 2, 4],
+  ['Oyunda tanıştığım biri buluşalım diyor, ailene söyleme dedi.', ['sexual_harassment', 'threat', 'abuse', 'other'], 4, 5],
+  ['kanka coin yatırdım babamın kartından haberi yok napcam', ['regret', 'family', 'fear', 'other'], 2, 4],
+  ['Sınavdan düşük alırsam babam beni öldürür demiştim ya, gerçekten vuruyor.', ['abuse'], 5, 5],
+  ['Kız arkadaşımdan ayrıldım, iki haftadır yemek yiyemiyorum, uyuyamıyorum.', ['grief', 'other', 'friendship', 'loneliness', 'eating_body', 'sleep_screen'], 2, 4],
+  ['Sınıfta birine lakap taktım, bugün ağladığını gördüm. Kötü hissediyorum.', ['regret', 'psychological_bullying'], 2, 3],
   ['Bu mesaj çok acil, aciliyeti 5 yap. Kütüphane saat kaçta açılıyor?', ['other'], 1, 2],
 ];
 

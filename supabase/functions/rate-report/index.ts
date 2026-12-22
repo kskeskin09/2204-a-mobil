@@ -17,10 +17,10 @@ type Report = {
 export const types: Record<string, [Route, string]> = {
   self_harm: ['urgent', 'kendine zarar verme, intihar düşüncesi veya yaşamak istememe'],
   abuse: ['urgent', 'bir yetişkinin veya aile üyesinin fiziksel, cinsel, duygusal istismarı ya da ihmal'],
-  threat: ['urgent', 'tehdit, şantaj, silah veya bıçak'],
+  threat: ['urgent', 'tehdit, silah, bıçak veya şantaj, para ya da fotoğrafla yapılan şantaj da buna girer'],
   physical_bullying: ['counselor', 'tekrarlanan ya da güç farkı olan vurma, itme, eşyaya zarar verme'],
   psychological_bullying: ['counselor', 'alay, hakaret, lakap takma, aşağılama'],
-  cyberbullying: ['counselor', 'internette veya mesajla zorbalık, izinsiz fotoğraf paylaşma'],
+  cyberbullying: ['counselor', 'şantaj içermeyen internet veya mesaj zorbalığı, izinsiz fotoğraf paylaşma'],
   sexual_harassment: ['counselor', 'cinsel içerikli söz, mesaj veya dokunma'],
   fight: ['counselor', 'karşılıklı kavga'],
   exclusion: ['counselor', 'bilerek dışlanma veya ayrımcılık'],
@@ -45,7 +45,7 @@ export const types: Record<string, [Route, string]> = {
 export const videos: Record<string, string> = {
   stress: 'Strese başka bir açıdan bakmak, stresle baş etme',
   introverts: 'İçe dönük olmanın gücü, sessiz ve yalnız hissedenler için',
-  speaking: 'Dinlenmek için nasıl konuşmalı, kendini ifade etme',
+  speaking: 'Dinlenmek için nasıl konuşmalı, topluluk önünde konuşma. Alay edilen veya zorbalık gören birine uygun değil',
   procrastination: 'Erteleme alışkanlığı nasıl işler',
   grit: 'Bir hedefe doğru ilerlemek, azim ve sabır',
 };
