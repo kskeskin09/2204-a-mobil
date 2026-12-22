@@ -604,7 +604,7 @@ function SchoolApp({
                   >
                     <Feather name={journal ? 'edit-3' : 'book-open'} color={colors.accent} size={21} />
                     <Text style={[styles.cardTitle, styles.flex]}>
-                      {journal ? 'Bildirime dön' : 'Haftalık duygu günlüğüm'}
+                      {journal ? 'Bildirime dön' : 'Duygu günlüğüm'}
                     </Text>
                     <Feather name="chevron-right" color={colors.muted} size={18} />
                   </Pressable>

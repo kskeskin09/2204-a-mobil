@@ -6,7 +6,7 @@
 
 ## Önce doğrula
 
-- [ ] **Canlı kurulum.** İşletim rehberindeki sorgularda sekiz RPC bulunuyor, oturumlu rol çağırabiliyor, anonim rol çağıramıyor. Eksik veya hatalı öğrenci atama sayısı sıfır. Tablo kontrolü daha önce geçti.
+- [ ] **Canlı kurulum.** İşletim rehberindeki sorgularda on RPC bulunuyor, oturumlu rol çağırabiliyor, anonim rol çağıramıyor. Eksik veya hatalı öğrenci atama sayısı sıfır. Tablo kontrolü daha önce geçti.
 - [ ] **Cihazda test.** Test ortamında iki öğrenci (A, B), ortak danışman (C), farklı danışman (D) ve bir idareci kullan. Aşağıdaki akışları gerçek öğrenci verisi olmadan tamamla.
 - [ ] **Gerçek kullanıma geçmeden önce.** Okulla veri saklama ve silme sürelerini, kimlerin erişeceğini, danışman değişimini ve acil durumlarda izlenecek yolu netleştir. Günlük geçmişinin silinmesi ve hesap kapatma davranışını karara bağla.
 
@@ -18,7 +18,7 @@
 | A aynı mesajı bağlantı kesintisinden sonra değiştirmeden tekrar gönderir. | C tek kayıt görür. Taslak varken çıkış onay ister. |
 | A ve B Randevu istiyorum der. | C iki talebi görür, D görmez. A'nın düğmesi yerine iletildi bilgisi gelir. |
 | C, A için Görüştüm der, önce Hayır sonra Evet seçer. | Hayır hiçbir şeyi değiştirmez. Evet talebi iki tarafta da geçmişe taşır. A yeniden isteyebilir. |
-| A duygusunu iki kez kaydeder, sonra siler. | Yüz kaydırıcıyla değişir. Tek kayıt güncellenir ve silinir. C grafikte duyguyu görür, notu göremez. B, D ve idareci hiçbirini göremez. |
+| A duygusunu gönderir, sonra kaydı siler. | Yüz kaydırıcıyla akıcı değişir. Düğme bir saat boyunca Gönderildi olarak kalır. Silinen kayıt grafikten çıkar. C grafikte duyguyu görür, notu göremez. B, D ve idareci hiçbirini göremez. |
 | C, A'nın detay sayfasını açar. | Yalnızca A'nın adıyla gönderdikleri görünür. A'nın gizli mesajına dair bir iz yoktur. |
 | C yalnız A'ya video atar, ardından kaldırır. | A'nın Öneriler listesi yenilemeyle değişir. B'nin listesi etkilenmez. Hepsi genel havuzu korur. |
 | A İzledim işaretler, hesap değiştirir ve geri döner. | İşaret A'nın iki listesinde kalır, B'ye taşınmaz. YouTube'u açmak işaret koymaz. |

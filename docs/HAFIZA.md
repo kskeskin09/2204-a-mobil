@@ -21,7 +21,7 @@
 - **Randevu** — 22 Aralık 2026 kararıyla gün ve ders seçimi kaldırıldı. Öğrenci yalnızca Randevu istiyorum der. Danışman yüz yüze görüşüp Görüştüm ile onaylar, kayıt geçmişe geçer.
 - **Bildirimler** — Öğrencinin danışmana gönderdiği metin ile randevu değişikliği uyarısı iki ayrı akıştır. Kullanıcı telefona anlık bildirim almayı bekliyorsa bu ihtiyaç ayrıca ele alınmalı.
 - **Katalog** — Tek alt sekme. Her açılışta soldaki Öneriler seçilir. Öğrenci yalnızca kendi danışmanının atamalarını görür. Hepsi tüm havuzu gösterir. Önceki sabit örnek atamalar kaldırıldı. Harici YouTube oynatımı doğrulanamadığından İzledim işaretini kullanıcı koyar.
-- **Günlük** — Gönüllü ve kişisel. Haftada bir kayıt güncellenebilir. 22 Aralık 2026 kararıyla duygu seçimi danışmana açılır, not şimdilik danışmana gösterilmez. Otomatik psikolojik değerlendirme yapılmaz.
+- **Günlük** — Gönüllü ve kişisel. Saatte bir gönderilebilir. Proje sahibi bu sınırın ve geri sayımın arayüzde yazmasını istemiyor. Arayüz metinlerinde teknik bilgiden kaçın. 22 Aralık 2026 kararıyla duygu seçimi danışmana açılır, not şimdilik danışmana gösterilmez. Otomatik psikolojik değerlendirme yapılmaz.
 - **Kimlik** — Adımı gizle yalnızca bildirim kaydındaki öğrenci bağlantısını kaldırır. Serbest metin kişiyi tanıtabilir. Randevuda danışman öğrencinin okul hesabını görür.
 
 ## Geçmiş ve belgeleme
@@ -32,7 +32,7 @@
 
 - Proje sahibi randevuyu sadeleştirdi, duygu seçimini danışmana açtı, yüzlü kaydırıcı, grafik ve öğrenci detay sayfası istedi.
 - Eski günlük kayıtları “yalnızca sen görebilirsin” sözüyle alındığı için danışmana açılmadı. Not da şimdilik gösterilmez.
-- Proje sahibi notu ileride danışmana açmayı planlıyor. Bu yüzden günlükteki cümle “sen ve psikolojik danışmanının arasında kalır” oldu. Not açılırken yalnızca `mood_shared` değeri `true` olan kayıtlar kullanılmalı. Diğerleri eski sözle kaydedildi.
+- Proje sahibi notu ileride danışmana açmayı planlıyor. Bu yüzden günlükteki cümle “sen ve psikolojik danışmanının arasında kalır” oldu. Not açılırken yalnızca `private.mood_entries.shared` değeri `true` olan kayıtlar kullanılmalı. Diğerleri eski sözle kaydedildi.
 - “Seni dinliyoruz” alanının yeşili genel arka plan rengi oldu.
 - Tip kontrolü, katalog ve PGlite testleri geçti. Ekranlar örnek verilerle tarayıcıda denendi. Gerçek cihaz ve canlı Supabase denenmedi.
 - Sıradaki iş, yeni SQL dosyasını canlı veritabanına uygulamak ve [geçiş notunu](ISLETIM.md) izleyerek yeni APK'yı denemek.

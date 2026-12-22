@@ -100,33 +100,70 @@ begin
 end;
 $$;
 
--- Existing entries were saved under a promise that only the student sees them, so they stay unshared.
-alter table private.weekly_journal add column mood_shared boolean not null default false;
+-- A student can now send a mood once an hour instead of keeping one record per week.
+create table private.mood_entries (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  mood numeric(3,2) not null check (mood between 1 and 5),
+  note text not null default '' check (char_length(note) <= 500),
+  -- False for records saved under the promise that only the student sees them.
+  shared boolean not null default true,
+  -- True for records carried over from the weekly diary, which only knew the week.
+  weekly boolean not null default false
+);
+alter table private.mood_entries enable row level security;
+revoke all on private.mood_entries from public, anon, authenticated;
+create index mood_entries_student on private.mood_entries(student_id, created_at desc);
 
--- Older app versions still show that promise. Dropping their function stops them from saving.
+insert into private.mood_entries(student_id, created_at, mood, note, shared, weekly)
+select student_id, monday::timestamp at time zone 'Europe/Istanbul', mood, note, false, true
+from private.weekly_journal;
+
+-- Older app versions still promise that only the student sees the diary, so they can no longer save.
 drop function public.weekly_diary(text, integer, text);
+-- Everything was copied above. A second copy would survive when a student deletes a record.
+drop table private.weekly_journal;
 
-create function public.mood_diary(p_action text default 'list', p_mood integer default null, p_note text default '')
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare
-  actor uuid := auth.uid();
-  week_start date := date_trunc('week',now() at time zone 'Europe/Istanbul')::date;
+create function public.mood_log()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare actor uuid := auth.uid();
 begin
   if not exists (select 1 from public.account_profiles where user_id = actor and role = 'student') then
     raise exception 'Forbidden' using errcode = '42501';
   end if;
-  if p_action = 'save' then
-    insert into private.weekly_journal(student_id,monday,mood,note,mood_shared)
-      values(actor,week_start,p_mood,p_note,true)
-      on conflict(student_id,monday) do update
-      set mood = excluded.mood, note = excluded.note, mood_shared = true;
-  elsif p_action = 'delete' then
-    delete from private.weekly_journal where student_id = actor and monday = week_start;
+  return jsonb_build_object(
+    -- Seconds until the next mood can be sent. The app never shows this.
+    'wait', coalesce((select greatest(0, ceil(extract(epoch from max(created_at) + interval '1 hour' - now())))
+      from private.mood_entries where student_id = actor and not weekly), 0),
+    'entries', coalesce((select jsonb_agg(jsonb_build_object(
+        'id',id,'at',created_at,'mood',mood,'note',note,'weekly',weekly) order by created_at desc, id)
+      from private.mood_entries where student_id = actor), '[]'::jsonb));
+end;
+$$;
+
+create function public.record_mood(p_id uuid, p_mood numeric, p_note text default '')
+returns void language plpgsql security definer set search_path = '' as $$
+declare actor uuid := auth.uid();
+begin
+  if not exists (select 1 from public.account_profiles where user_id = actor and role = 'student') then
+    raise exception 'Forbidden' using errcode = '42501';
   end if;
-  return jsonb_build_object('week',week_start,'entries',coalesce((
-    select jsonb_agg(jsonb_build_object('week',monday,'mood',mood,'note',note,'shared',mood_shared)
-      order by monday desc)
-    from private.weekly_journal where student_id = actor),'[]'::jsonb));
+  perform pg_advisory_xact_lock(hashtext('mood'), hashtext(actor::text));
+  -- A retry after a lost connection must not fail or add a second record.
+  if exists (select 1 from private.mood_entries where id = p_id and student_id = actor) then return; end if;
+  if exists (select 1 from private.mood_entries
+    where student_id = actor and not weekly and created_at > now() - interval '1 hour') then
+    raise exception 'Too soon' using errcode = 'P0001';
+  end if;
+  insert into private.mood_entries(id, student_id, mood, note) values (p_id, actor, p_mood, coalesce(p_note, ''));
+end;
+$$;
+
+create function public.delete_mood(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from private.mood_entries where id = p_id and student_id = auth.uid();
 end;
 $$;
 
@@ -139,8 +176,8 @@ begin
     raise exception 'Forbidden' using errcode = '42501';
   end if;
   return jsonb_build_object(
-    'moods', coalesce((select jsonb_agg(jsonb_build_object('week',monday,'mood',mood) order by monday desc)
-      from private.weekly_journal where student_id = p_student and mood_shared), '[]'::jsonb),
+    'moods', coalesce((select jsonb_agg(jsonb_build_object('at',created_at,'mood',mood) order by created_at desc, id)
+      from private.mood_entries where student_id = p_student and shared), '[]'::jsonb),
     'reports', coalesce((select jsonb_agg(jsonb_build_object(
         'id',id,'created_at',created_at,'message',message) order by created_at desc, id)
       from public.reports where student_id = p_student and counselor_id = actor), '[]'::jsonb),
@@ -154,8 +191,10 @@ end;
 $$;
 
 revoke all on function public.meeting_overview(), public.request_meeting(), public.complete_meeting(uuid),
-  public.mood_diary(text,integer,text), public.student_detail(uuid) from public, anon, authenticated;
+  public.mood_log(), public.record_mood(uuid,numeric,text), public.delete_mood(uuid), public.student_detail(uuid)
+  from public, anon, authenticated;
 grant execute on function public.meeting_overview(), public.request_meeting(), public.complete_meeting(uuid),
-  public.mood_diary(text,integer,text), public.student_detail(uuid) to authenticated;
+  public.mood_log(), public.record_mood(uuid,numeric,text), public.delete_mood(uuid), public.student_detail(uuid)
+  to authenticated;
 
 commit;

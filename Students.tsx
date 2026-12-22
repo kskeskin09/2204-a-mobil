@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, Text, TextInput, View } from 'react-native';
 import { styles } from './Appointments';
 import { dateFormat } from './CounselorInbox';
-import { MoodChart, moods, type MoodEntry } from './Mood';
+import { MoodChart, moodLabel, type MoodEntry } from './Mood';
 import { supportRpc, type Assignment } from './StudentSupport';
 import type { Palette } from './theme';
 import { videoPool } from './videos';
@@ -81,7 +81,7 @@ export function Students({ client, colors, onNavigate }: Props & { onNavigate: (
           onChangeText={setSearch}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="E-posta veya hesap kodu ara"
+          placeholder="Öğrenci ara"
           accessibilityLabel="Öğrenci ara"
           placeholderTextColor={colors.muted}
           style={[s.card, s.text]}
@@ -92,7 +92,6 @@ export function Students({ client, colors, onNavigate }: Props & { onNavigate: (
       {rows?.map((r) => (
         <Pressable key={r.id} accessibilityRole="button" style={s.card} onPress={() => open(r)}>
           <Text style={s.title}>{r.label}</Text>
-          <Text style={s.muted}>Detayları gör</Text>
         </Pressable>
       ))}
     </>
@@ -153,7 +152,6 @@ function StudentDetail({
       </Pressable>
       <Header colors={colors} title="Öğrenci detayı" busy={busy} onRefresh={load} />
       <Text style={s.title}>{student.label ?? student.id}</Text>
-      <Text style={s.muted}>Burada yalnızca öğrencinin adıyla paylaştığı bilgiler yer alır.</Text>
       {failed && (
         <Text accessibilityRole="alert" style={s.text}>
           Öğrenci bilgileri alınamadı. Yenileyip tekrar dene.
@@ -163,7 +161,7 @@ function StudentDetail({
         <>
           <View style={s.card}>
             <Text style={s.title}>Duygu durumu</Text>
-            {latest && <Text style={s.text}>Son kayıt: {moods[latest.mood - 1]}</Text>}
+            {latest && <Text style={s.text}>Son kayıt: {moodLabel(latest.mood)}</Text>}
             <MoodChart entries={data.moods} colors={colors} />
           </View>
           <View style={s.card}>

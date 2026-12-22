@@ -1,9 +1,12 @@
+import { Feather } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
-import { longDate, styles } from './Appointments';
-import { MoodChart, MoodFace, moods } from './Mood';
+import { ActivityIndicator, Alert, AppState, Pressable, Text, TextInput, View } from 'react-native';
+import { styles } from './Appointments';
+import { dateFormat } from './CounselorInbox';
+import { MoodChart, MoodFace, moodLabel, type MoodEntry } from './Mood';
 import type { Palette } from './theme';
 import { videoPool, type Video } from './videos';
 
@@ -18,68 +21,108 @@ export async function supportRpc(client: SupabaseClient, name: string, args?: Re
 }
 
 type Props = { client: SupabaseClient; colors: Palette };
-type Entry = { week: string; mood: number; note: string; shared: boolean };
-type Diary = { week: string; entries: Entry[] };
+type Entry = MoodEntry & { id: string; note: string; weekly: boolean };
+type Log = { wait: number; entries: Entry[] };
 const middleMood = 3;
+const dayFormat = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+const pageSize = 10;
 
 export function Journal({ client, colors }: Props) {
-  const [diary, setDiary] = useState<Diary>();
+  const [entries, setEntries] = useState<Entry[]>();
   const [mood, setMood] = useState(middleMood);
   const [note, setNote] = useState('');
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [visible, setVisible] = useState(pageSize);
+  const pendingId = useRef<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
   const s = styles(colors);
-  async function load(action: 'list' | 'save' | 'delete') {
+
+  async function refresh() {
+    const { data, error } = await supportRpc(client, 'mood_log');
+    if (error) throw error;
+    if (!mounted.current) return;
+    const log: Log = data;
+    setEntries(log.entries);
+    setSent(log.wait > 0);
+    if (timer.current) clearTimeout(timer.current);
+    if (log.wait > 0) {
+      setMood(log.entries[0].mood);
+      setNote('');
+      timer.current = setTimeout(() => {
+        setSent(false);
+        setMood(middleMood);
+      }, log.wait * 1000);
+    }
+  }
+  async function run(change?: () => Promise<void>) {
     setBusy(true);
     try {
-      const { data, error } = await supportRpc(client, 'mood_diary', {
-        p_action: action,
-        p_mood: Math.round(mood),
-        p_note: note.trim(),
-      });
-      if (error) throw error;
-      const value: Diary = data;
-      const current = value.entries.find((e) => e.week === value.week);
-      setDiary(value);
-      setMood(current?.mood ?? middleMood);
-      setNote(current?.note ?? '');
-      setFailed(false);
-      if (action !== 'list')
-        Alert.alert(action === 'save' ? 'Günlüğün kaydedildi' : 'Bu haftanın kaydı silindi');
+      await change?.();
+      await refresh();
+      if (mounted.current) setFailed(false);
     } catch {
-      setFailed(true);
+      if (mounted.current) setFailed(true);
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
   useEffect(() => {
-    void load('list');
+    mounted.current = true;
+    void run();
+    // Timers can pause in the background, so check again when the app returns.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && timer.current) void run();
+    });
+    return () => {
+      mounted.current = false;
+      subscription.remove();
+      if (timer.current) clearTimeout(timer.current);
+    };
   }, []);
-  const existing = diary?.entries.some((e) => e.week === diary.week);
+
+  const send = () =>
+    run(async () => {
+      pendingId.current ??= randomUUID().toLowerCase();
+      const { error } = await supportRpc(client, 'record_mood', {
+        p_id: pendingId.current,
+        p_mood: Number(mood.toFixed(2)),
+        p_note: note.trim(),
+      });
+      // P0001 means a mood was already sent within the hour, for example from another phone.
+      if (error && error.code !== 'P0001') throw error;
+      pendingId.current = null;
+    });
+  const remove = (id: string) =>
+    run(async () => {
+      const { error } = await supportRpc(client, 'delete_mood', { p_id: id });
+      if (error) throw error;
+    });
+
   return (
     <View style={s.card}>
       <Text style={s.title}>Kendini nasıl hissediyorsun?</Text>
       <Text style={s.muted}>
-        Günlük isteğe bağlıdır. Burada paylaştıkların sen ve psikolojik danışmanının arasında kalır. Yabancı
-        hiç kimse göremez.
+        Burada paylaştıkların sen ve psikolojik danışmanının arasında kalır. Yabancı hiç kimse göremez.
       </Text>
       {failed && (
         <Text accessibilityRole="alert" style={s.text}>
-          İşlem tamamlanamadı. Tekrar dene.
+          Bir sorun oluştu. Tekrar dene.
         </Text>
       )}
-      {!diary && !busy && (
-        <Pressable style={s.action} onPress={() => load('list')}>
+      {!entries && !busy && (
+        <Pressable accessibilityRole="button" style={s.action} onPress={() => run()}>
           <Text style={s.link}>Tekrar dene</Text>
         </Pressable>
       )}
-      {busy && <ActivityIndicator color={colors.accent} />}
-      {diary && (
+      {!entries && busy && <ActivityIndicator color={colors.accent} />}
+      {entries && (
         <>
-          <Text style={s.muted}>{longDate(diary.week)} haftası</Text>
           <View style={{ alignItems: 'center', gap: 6 }}>
             <MoodFace value={mood} size={132} />
-            <Text style={s.title}>{moods[Math.round(mood) - 1]}</Text>
+            <Text style={s.title}>{moodLabel(mood)}</Text>
           </View>
           <View style={s.row}>
             <MoodFace value={1} size={32} />
@@ -88,63 +131,84 @@ export function Journal({ client, colors }: Props) {
               minimumValue={1}
               maximumValue={5}
               value={mood}
-              disabled={busy}
-              onValueChange={setMood}
-              onSlidingComplete={(value) => setMood(Math.round(value))}
+              disabled={busy || sent}
+              onValueChange={(value) => {
+                pendingId.current = null;
+                setMood(value);
+              }}
               minimumTrackTintColor={colors.accent}
               maximumTrackTintColor={colors.muted}
               thumbTintColor={colors.accent}
               accessibilityLabel="Duygu durumu, soldan sağa mutsuzdan mutluya"
-              accessibilityValue={{ text: moods[Math.round(mood) - 1] }}
+              accessibilityValue={{ text: moodLabel(mood) }}
             />
             <MoodFace value={5} size={32} />
           </View>
-          <TextInput
-            multiline
-            maxLength={500}
-            editable={!busy}
-            value={note}
-            onChangeText={setNote}
-            accessibilityLabel="Haftalık notum"
-            placeholder="İstersen kendine kısa bir not yaz…"
-            placeholderTextColor={colors.muted}
-            style={[s.option, s.text, { minHeight: 95, textAlignVertical: 'top' }]}
-          />
+          {!sent && (
+            <TextInput
+              multiline
+              maxLength={500}
+              editable={!busy}
+              value={note}
+              onChangeText={(value) => {
+                pendingId.current = null;
+                setNote(value);
+              }}
+              accessibilityLabel="Notum"
+              placeholder="İstersen kısa bir not yaz…"
+              placeholderTextColor={colors.muted}
+              style={[s.option, s.text, { minHeight: 95, textAlignVertical: 'top' }]}
+            />
+          )}
           <Pressable
             accessibilityRole="button"
-            disabled={busy}
-            style={[s.action, s.primary, busy && s.dim]}
-            onPress={() => load('save')}
+            accessibilityState={{ disabled: busy || sent, busy }}
+            disabled={busy || sent}
+            style={[s.action, !sent && s.primary, busy && s.dim]}
+            onPress={() => void send()}
           >
-            <Text style={[s.link, { color: colors.onAccent }]}>{existing ? 'Güncelle' : 'Kaydet'}</Text>
+            <Text style={[s.link, !sent && { color: colors.onAccent }]}>{sent ? 'Gönderildi' : 'Gönder'}</Text>
           </Pressable>
-          {existing && (
+          {!!entries.length && (
+            <>
+              <Text style={s.title}>Zaman içinde duygun</Text>
+              <MoodChart entries={entries} colors={colors} />
+            </>
+          )}
+          {entries.slice(0, visible).map((e) => (
+            <View key={e.id} style={s.option}>
+              <View style={s.row}>
+                <Text style={[s.title, { flex: 1 }]}>{moodLabel(e.mood)}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Kaydı sil"
+                  hitSlop={12}
+                  disabled={busy}
+                  onPress={() =>
+                    Alert.alert('Bu kayıt silinsin mi?', undefined, [
+                      { text: 'Vazgeç', style: 'cancel' },
+                      { text: 'Sil', style: 'destructive', onPress: () => void remove(e.id) },
+                    ])
+                  }
+                >
+                  <Feather name="trash-2" size={17} color={colors.muted} />
+                </Pressable>
+              </View>
+              <Text style={s.muted}>
+                {e.weekly ? dayFormat.format(new Date(e.at)) + ' haftası' : dateFormat.format(new Date(e.at))}
+              </Text>
+              {!!e.note && <Text style={s.text}>{e.note}</Text>}
+            </View>
+          ))}
+          {entries.length > visible && (
             <Pressable
-              disabled={busy}
               accessibilityRole="button"
               style={s.action}
-              onPress={() =>
-                Alert.alert('Bu haftanın kaydı silinsin mi?', undefined, [
-                  { text: 'Vazgeç' },
-                  { text: 'Sil', style: 'destructive', onPress: () => void load('delete') },
-                ])
-              }
+              onPress={() => setVisible(visible + pageSize)}
             >
-              <Text style={s.link}>Bu haftayı sil</Text>
+              <Text style={s.link}>Daha fazla göster</Text>
             </Pressable>
           )}
-          <Text style={s.title}>Zaman içinde duygun</Text>
-          <MoodChart entries={diary.entries} colors={colors} />
-          {diary.entries
-            .filter((e) => e.week !== diary.week)
-            .map((e) => (
-              <View key={e.week} style={s.option}>
-                <Text style={s.muted}>{longDate(e.week)} haftası</Text>
-                <Text style={s.title}>{moods[e.mood - 1]}</Text>
-                {!!e.note && <Text style={s.text}>{e.note}</Text>}
-                {!e.shared && <Text style={s.muted}>Bu kaydı yalnızca sen görürsün.</Text>}
-              </View>
-            ))}
         </>
       )}
     </View>
