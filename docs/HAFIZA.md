@@ -40,7 +40,14 @@
 ## 22 Aralık 2026 • Tosbi ve tanıtım turu
 
 - Proje sahibi dört görsel arasından takım elbiseli kaplumbağa Tosbi'yi seçti. Tur yalnızca öğrenciye, hesabın ilk girişinde açılır.
-- Gizlilik metni onaylandı: gönderilenler öğrenciyle danışmanı arasında kalır, güvenlik tehlikesinde danışman yardım için başkalarına haber verebilir. Kayıtları kimin okuduğu değişirse [tur metnini](../StudentTour.tsx) de güncelle.
+- Gizlilik metninin ilk hâli onaylandı: gönderilenler öğrenciyle danışmanı arasında kalır, güvenlik tehlikesinde danışman yardım için başkalarına haber verebilir. Kayıtları kimin okuduğu değişirse [tur metnini](../StudentTour.tsx) de güncelle.
 - Tip kontrolü ve katalog testi geçti. Tur, sahte Supabase istemcisiyle tarayıcıda açık ve koyu temada, 390×844 ve 320×568 ekranda denendi. Gerçek cihaz ve canlı hesap denenmedi. SQL gerekmez.
+
+## 22 Aralık 2026 • Bilgi metinleri
+
+- Proje sahibi turun sonuna, dokununca açılan KVKK ve bilgi kutuları ile işaretlenmesi zorunlu kutucuklar istedi.
+- Kutularda “onaylıyorum” yerine “okudum, anladım” yazar. Kurulun 18.02.2026 tarihli, 2026/347 sayılı ilke kararı aydınlatma metninde onay istenmesini hatalı sayar.
+- Tur metnine yapay zekâ cümlesi eklendi, “sadece” sözcüğü çıkarıldı. Bu cümle proje sahibinin onayını bekliyor. Metinler yapay zekâ özelliğini anlattığından ikisi birlikte yayımlanmalı.
+- Tip kontrolü, katalog testi ve sahte istemciyle tarayıcı denemesi geçti. Gerçek cihaz denenmedi.
 
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.
