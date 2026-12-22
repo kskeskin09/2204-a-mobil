@@ -198,3 +198,6 @@ grant execute on function public.meeting_overview(), public.request_meeting(), p
   to authenticated;
 
 commit;
+
+-- Make the new functions visible to the app right away.
+notify pgrst, 'reload schema';
