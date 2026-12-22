@@ -15,25 +15,25 @@ function FaceShape({ value }: { value: number }) {
   const joy = Math.max(0, smile);
   const sorrow = Math.max(0, -smile);
   const corner = 67 - smile * 6;
-  const lower = 67 + smile * 19;
-  // The mouth opens gradually, so the expression never jumps.
-  const upper = lower - joy * joy * 24;
+  // The mouth is a single line that only bends, so it never opens.
+  const middle = 67 + smile * 15;
   const browOuter = 33 + sorrow * 4 - joy * 3;
   const browInner = 33 - sorrow * 5 - joy * 4;
+  const browMiddle = (browOuter + browInner) / 2 - joy * 5;
   return (
     <G>
       <Circle cx={50} cy={50} r={47} fill={skin} />
       <Ellipse cx={24} cy={61} rx={8} ry={5} fill="#F0785A" opacity={0.12 + joy * 0.4} />
       <Ellipse cx={76} cy={61} rx={8} ry={5} fill="#F0785A" opacity={0.12 + joy * 0.4} />
       <G stroke={ink} strokeWidth={3.5} strokeLinecap="round" fill="none">
-        <Path d={`M26 ${browOuter} L41 ${browInner}`} />
-        <Path d={`M74 ${browOuter} L59 ${browInner}`} />
+        <Path d={`M26 ${browOuter} Q33.5 ${browMiddle} 41 ${browInner}`} />
+        <Path d={`M74 ${browOuter} Q66.5 ${browMiddle} 59 ${browInner}`} />
       </G>
       <Ellipse cx={34} cy={46} rx={4.5} ry={6 - joy * 1.5} fill={ink} />
       <Ellipse cx={66} cy={46} rx={4.5} ry={6 - joy * 1.5} fill={ink} />
       <Path
-        d={`M30 ${corner} Q50 ${upper} 70 ${corner} Q50 ${lower} 30 ${corner} Z`}
-        fill={ink}
+        d={`M30 ${corner} Q50 ${middle} 70 ${corner}`}
+        fill="none"
         stroke={ink}
         strokeWidth={4}
         strokeLinecap="round"
