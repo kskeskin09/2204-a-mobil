@@ -1,12 +1,11 @@
 import { Feather } from '@expo/vector-icons';
-import Slider from '@react-native-community/slider';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'expo-crypto';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, Text, TextInput, View } from 'react-native';
 import { styles } from './Appointments';
 import { dateFormat } from './CounselorInbox';
-import { MoodChart, MoodFace, moodLabel, type MoodEntry } from './Mood';
+import { MoodChart, MoodPicker, moodLabel, type MoodEntry } from './Mood';
 import type { Palette } from './theme';
 import { videoPool, type Video } from './videos';
 
@@ -29,7 +28,8 @@ const pageSize = 10;
 
 export function Journal({ client, colors }: Props) {
   const [entries, setEntries] = useState<Entry[]>();
-  const [mood, setMood] = useState(middleMood);
+  const [start, setStart] = useState({ mood: middleMood });
+  const mood = useRef(middleMood);
   const [note, setNote] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -40,6 +40,10 @@ export function Journal({ client, colors }: Props) {
   const mounted = useRef(true);
   const s = styles(colors);
 
+  function resetMood(value: number) {
+    mood.current = value;
+    setStart({ mood: value });
+  }
   async function refresh() {
     const { data, error } = await supportRpc(client, 'mood_log');
     if (error) throw error;
@@ -49,11 +53,11 @@ export function Journal({ client, colors }: Props) {
     setSent(log.wait > 0);
     if (timer.current) clearTimeout(timer.current);
     if (log.wait > 0) {
-      setMood(log.entries[0].mood);
+      resetMood(log.entries[0].mood);
       setNote('');
       timer.current = setTimeout(() => {
         setSent(false);
-        setMood(middleMood);
+        resetMood(middleMood);
       }, log.wait * 1000);
     }
   }
@@ -88,7 +92,7 @@ export function Journal({ client, colors }: Props) {
       pendingId.current ??= randomUUID().toLowerCase();
       const { error } = await supportRpc(client, 'record_mood', {
         p_id: pendingId.current,
-        p_mood: Number(mood.toFixed(2)),
+        p_mood: Number(mood.current.toFixed(2)),
         p_note: note.trim(),
       });
       // P0001 means a mood was already sent within the hour, for example from another phone.
@@ -120,30 +124,15 @@ export function Journal({ client, colors }: Props) {
       {!entries && busy && <ActivityIndicator color={colors.accent} />}
       {entries && (
         <>
-          <View style={{ alignItems: 'center', gap: 6 }}>
-            <MoodFace value={mood} size={132} />
-            <Text style={s.title}>{moodLabel(mood)}</Text>
-          </View>
-          <View style={s.row}>
-            <MoodFace value={1} size={32} />
-            <Slider
-              style={{ flex: 1, height: 48 }}
-              minimumValue={1}
-              maximumValue={5}
-              value={mood}
-              disabled={busy || sent}
-              onValueChange={(value) => {
-                pendingId.current = null;
-                setMood(value);
-              }}
-              minimumTrackTintColor={colors.accent}
-              maximumTrackTintColor={colors.muted}
-              thumbTintColor={colors.accent}
-              accessibilityLabel="Duygu durumu, soldan sağa mutsuzdan mutluya"
-              accessibilityValue={{ text: moodLabel(mood) }}
-            />
-            <MoodFace value={5} size={32} />
-          </View>
+          <MoodPicker
+            start={start}
+            colors={colors}
+            disabled={busy || sent}
+            onChange={(value) => {
+              pendingId.current = null;
+              mood.current = value;
+            }}
+          />
           {!sent && (
             <TextInput
               multiline

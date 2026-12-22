@@ -13,7 +13,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | [supabaseClient.ts](../supabaseClient.ts) | İstemci yapılandırması, SecureStore oturumu, oturum kilidi |
 | [CounselorInbox.tsx](../CounselorInbox.tsx) | Danışmanın onarlı sayfaları, kart açma ve arka planda kapatma |
 | [Appointments.tsx](../Appointments.tsx) | Görüşme talebi, Görüştüm onayı, geçmiş ve ortak kart stilleri |
-| [Mood.tsx](../Mood.tsx) | Kaydırıcıyla değişen yüz ve duygu grafiği |
+| [Mood.tsx](../Mood.tsx) | Kaydırıcıyla değişen yüz ve duygu grafiği. Yüzün biçimi [moodShape.ts](../moodShape.ts) içindeki sürekli fonksiyonlardan gelir |
 | [Students.tsx](../Students.tsx) | Danışmanın öğrenci listesi ve öğrenci detay sayfası |
 | [StudentSupport.tsx](../StudentSupport.tsx) | Günlük ve öneri ekranları, öğrenci seçme ve video atama. Bazı ortak stiller Appointments dosyasından gelir. |
 | [StudentTour.tsx](../StudentTour.tsx) | Öğrencinin ilk girişinde Tosbi'nin anlattığı tanıtım turu ve görüldü işareti. Görseller [assets/tosbi](../assets/tosbi) içinde. |

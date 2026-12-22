@@ -1,49 +1,123 @@
+import Slider from '@react-native-community/slider';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  Ellipse,
+  G,
+  Line,
+  Path,
+  RadialGradient,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 import { longDate, styles } from './Appointments';
+import { moodShape } from './moodShape';
 import type { Palette } from './theme';
 
 export type MoodEntry = { at: string; mood: number };
 export const moods = ['Çok mutsuz', 'Mutsuz', 'Karışık', 'Mutlu', 'Çok mutlu'];
 
-const ink = '#3B2F20';
-const skin = '#FFCB57';
+const ink = '#46331F';
 
-// Any value from 1 (saddest) to 5 (happiest) works, so the face can follow the slider.
 function FaceShape({ value }: { value: number }) {
-  const smile = (value - 3) / 2;
-  const joy = Math.max(0, smile);
-  const sorrow = Math.max(0, -smile);
-  const corner = 67 - smile * 6;
-  const lower = 67 + smile * 19;
-  // The mouth opens gradually, so the expression never jumps.
-  const upper = lower - joy * joy * 24;
-  const browOuter = 33 + sorrow * 4 - joy * 3;
-  const browInner = 33 - sorrow * 5 - joy * 4;
+  const shape = moodShape(value);
   return (
     <G>
-      <Circle cx={50} cy={50} r={47} fill={skin} />
-      <Ellipse cx={24} cy={61} rx={8} ry={5} fill="#F0785A" opacity={0.12 + joy * 0.4} />
-      <Ellipse cx={76} cy={61} rx={8} ry={5} fill="#F0785A" opacity={0.12 + joy * 0.4} />
-      <G stroke={ink} strokeWidth={3.5} strokeLinecap="round" fill="none">
-        <Path d={`M26 ${browOuter} L41 ${browInner}`} />
-        <Path d={`M74 ${browOuter} L59 ${browInner}`} />
+      <Defs>
+        <RadialGradient id="moodSkin" cx="42%" cy="34%" r="70%">
+          <Stop offset="0" stopColor="#FFDC82" />
+          <Stop offset="1" stopColor="#FAC24D" />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={50} cy={50} r={47} fill="url(#moodSkin)" />
+      <Ellipse cx={21.5} cy={shape.cheekY} rx={7.5} ry={5} fill="#F27D62" opacity={shape.cheekGlow} />
+      <Ellipse cx={78.5} cy={shape.cheekY} rx={7.5} ry={5} fill="#F27D62" opacity={shape.cheekGlow} />
+      {[34, 66].map((x) => (
+        <G key={x}>
+          <Ellipse cx={x} cy={shape.eyeY} rx={4.8} ry={shape.eyeHeight} fill={ink} />
+          <Circle cx={x + 1.6} cy={shape.eyeY - 2.2} r={1.5} fill="#FFFFFF" opacity={0.9} />
+        </G>
+      ))}
+      <G stroke={ink} strokeLinecap="round" fill="none">
+        <Path d={shape.leftBrow} strokeWidth={3} />
+        <Path d={shape.rightBrow} strokeWidth={3} />
+        <Path d={shape.mouth} strokeWidth={3.8} />
       </G>
-      <Ellipse cx={34} cy={46} rx={4.5} ry={6 - joy * 1.5} fill={ink} />
-      <Ellipse cx={66} cy={46} rx={4.5} ry={6 - joy * 1.5} fill={ink} />
-      <Path
-        d={`M30 ${corner} Q50 ${upper} 70 ${corner} Q50 ${lower} 30 ${corner} Z`}
-        fill={ink}
-        stroke={ink}
-        strokeWidth={4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
     </G>
   );
 }
 
-export function MoodFace({ value, size }: { value: number; size: number }) {
+// Follows the finger frame by frame and glides when the value jumps, such as after a tap.
+function useGlide(target: number) {
+  const [value, setValue] = useState(target);
+  const position = useRef(target);
+  useEffect(() => {
+    let frame = 0;
+    let previous: number | null = null;
+    const step = (now: number) => {
+      const elapsed = previous === null ? 16 : now - previous;
+      previous = now;
+      const rest = target - position.current;
+      const done = Math.abs(rest) < 0.002;
+      position.current = done ? target : position.current + rest * (1 - Math.exp(-elapsed / 55));
+      setValue(position.current);
+      if (!done) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return value;
+}
+
+// Holds its own state so that dragging redraws only the face, not the chart and the history.
+export function MoodPicker({
+  start,
+  colors,
+  disabled,
+  onChange,
+}: {
+  start: { mood: number };
+  colors: Palette;
+  disabled: boolean;
+  onChange: (mood: number) => void;
+}) {
+  const s = styles(colors);
+  const [mood, setMood] = useState(start.mood);
+  useEffect(() => setMood(start.mood), [start]);
+  const shown = useGlide(mood);
+  return (
+    <>
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <MoodFace value={shown} size={140} />
+        <Text style={s.title}>{moodLabel(mood)}</Text>
+      </View>
+      <View style={s.row}>
+        <MoodFace value={1} size={32} />
+        <Slider
+          style={{ flex: 1, height: 48 }}
+          minimumValue={1}
+          maximumValue={5}
+          value={mood}
+          disabled={disabled}
+          onValueChange={(value) => {
+            setMood(value);
+            onChange(value);
+          }}
+          minimumTrackTintColor={colors.accent}
+          maximumTrackTintColor={colors.muted}
+          thumbTintColor={colors.accent}
+          accessibilityLabel="Duygu durumu, soldan sağa mutsuzdan mutluya"
+          accessibilityValue={{ text: moodLabel(mood) }}
+        />
+        <MoodFace value={5} size={32} />
+      </View>
+    </>
+  );
+}
+
+export const MoodFace = memo(function MoodFace({ value, size }: { value: number; size: number }) {
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Svg width={size} height={size} viewBox="0 0 100 100">
@@ -51,7 +125,7 @@ export function MoodFace({ value, size }: { value: number; size: number }) {
       </Svg>
     </View>
   );
-}
+});
 
 export const moodLabel = (mood: number) => moods[Math.round(mood) - 1];
 
