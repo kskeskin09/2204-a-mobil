@@ -67,7 +67,7 @@ Aciliyet:
 Kararsız kaldığında yüksek olanı seç.
 
 Videolar için yalnızca bu mesajı yazan öğrenciye gerçekten iyi gelecek olanları, en uygunu başta olacak biçimde yaz.
-Çoğu mesajda uygun video olmayabilir, o zaman boş liste yaz. Zorbalık, istismar, tehdit veya kendine zarar vermede öğrenciyi suçlayabilecek ya da yaşadığını küçümseyebilecek bir video seçme.
+Video seçmek zorunda değilsin. Çoğu mesajda uygun video olmayabilir, o zaman boş liste yaz. Aciliyet 1 ise hep boş bırak. Zorbalık, istismar, tehdit veya kendine zarar vermede öğrenciyi suçlayabilecek ya da yaşadığını küçümseyebilecek bir video seçme.
 ${Object.entries(videos).map(([id, text]) => `- ${id}: ${text}`).join('\n')}
 
 Yalnızca şu biçimde JSON yaz: {"type":"...","urgency":3,"videos":["..."]}`;
@@ -107,7 +107,8 @@ export function parseRating(result: any): Rating | null {
   if (!Number.isInteger(urgency) || urgency < 1 || urgency > 5) return null;
   const fitting: unknown[] = Array.isArray(value.videos) ? value.videos : [];
   const known = fitting.filter((id): id is string => typeof id === 'string' && Object.hasOwn(videos, id));
-  return { type, urgency, videos: [...new Set(known)] };
+  // Product decision: a minor matter needs no video.
+  return { type, urgency, videos: urgency === 1 ? [] : [...new Set(known)] };
 }
 
 // The videos go to the student's suggestions for every type. The action only decides what Tosbi says.

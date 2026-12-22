@@ -65,6 +65,7 @@ test('only valid AI answers are accepted', () => {
   const read = (response) => parseRating({ response });
   assert.deepEqual(read('Yanıt:\n```json\n' + reply('fear', 2) + '\n```'), { type: 'fear', urgency: 2, videos: [] });
   assert.deepEqual(read({ type: 'fear', urgency: 2, videos: ['stress', 'uydurma', 'stress'] }).videos, ['stress']);
+  assert.deepEqual(read(reply('fear', 1, 'stress')).videos, []);
   for (const bad of ['', 'merhaba', '{bozuk}', reply('fear', 6), reply('fear', 2.5), reply('uydurma', 2), reply('toString', 2)])
     assert.equal(read(bad), null);
 });
