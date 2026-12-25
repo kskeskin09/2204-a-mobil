@@ -41,6 +41,14 @@ Listeyi düzeltip komutu yeniden çalıştırabilirsin. Var olan öğrencilerin 
 node scripts/ogrenciler.mjs sifre 101
 ```
 
+**Hesap silme** — Önce [20261225010000_delete_student.sql](../supabase/migrations/20261225010000_delete_student.sql) dosyasını bir kez uygula. Silme talebinden sonra en geç bir hafta içinde, ayrıca proje bitince veya öğrenci okuldan ayrılınca şu komutu çalıştır. Geri alınamaz. Eski deneme hesaplarında numara yerine e-posta yaz.
+
+```sh
+node scripts/ogrenciler.mjs sil 101
+```
+
+Hesap, bilgiler, adıyla gönderilen bildirimler, duygu kayıtları, notlar, görüşme talepleri ve danışmanın atadığı videolar silinir. Adı gizli bildirimlerin kime ait olduğu kayıtlı değildir, bu yüzden silinemez. Bilgisayarındaki liste dosyasından öğrenciyi ayrıca çıkar, yoksa sonraki `ekle` komutu hesabı yeniden açar.
+
 Supabase aynı internet bağlantısından gelen girişleri varsayılan olarak 5 dakikada 150, aynı anda 30 istekle [sınırlar](https://supabase.com/docs/guides/auth/rate-limits). Okulun Wi-Fi'ında sınıfları sırayla giriş yaptır.
 
 ### 1. Fonksiyon ve çağrı yetkileri

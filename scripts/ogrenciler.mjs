@@ -2,6 +2,7 @@
  * Okulun öğrenci listesinden hesap açar. Yalnızca güvenilir bir bilgisayarda çalıştır.
  *   node scripts/ogrenciler.mjs ekle ogrenciler/liste.csv danisman@okul.example
  *   node scripts/ogrenciler.mjs sifre 101
+ *   node scripts/ogrenciler.mjs sil 101
  * Kullanımı docs/ISLETIM.md anlatır. Liste ve şifre dosyaları Git dışındaki ogrenciler/ klasöründe kalır.
  */
 import { randomInt } from 'node:crypto';
@@ -106,6 +107,8 @@ export function createApi(url, key) {
 
 const account = (api, email) => api('/rest/v1/rpc/account_by_email', { p_email: email });
 const studentEmail = (number) => `${number}@${studentDomain}`;
+// Test accounts from before the school number sign-in have an email.
+const addressOf = (login) => (/^\d+$/.test(login) ? studentEmail(login.replace(/^0+/, '')) : login);
 const secretFields = (password) => ({ password, user_metadata: { temporary_password: true } });
 
 /** Safe to run again: finished accounts keep their password, a half-created one is completed. */
@@ -145,29 +148,50 @@ export async function resetPassword(api, number) {
   return password;
 }
 
-/** The key is typed each time, never stored and never shown. */
-function askKey() {
+/** Permanent. Safe to run again when it stopped halfway. Reports sent without a name cannot be found or deleted. */
+export async function deleteStudent(api, login) {
+  const existing = await account(api, addressOf(login));
+  if (existing?.role !== 'student') throw new Error('Bu bilgiyle öğrenci hesabı bulunamadı.');
+  await api('/rest/v1/rpc/delete_student_records', { p_id: existing.id });
+  await api('/auth/v1/admin/users/' + existing.id, { should_soft_delete: false }, 'DELETE');
+}
+
+/** A hidden answer is for the key, which is typed each time, never stored and never shown. */
+function ask(text, hidden = false) {
   return new Promise((resolve) => {
     const prompt = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    prompt.question('Supabase secret anahtarı (yazarken görünmez): ', (value) => {
+    prompt.question(text, (value) => {
       prompt.close();
-      process.stdout.write('\n');
+      if (hidden) process.stdout.write('\n');
       resolve(value.trim());
     });
-    prompt._writeToOutput = () => undefined;
+    if (hidden) prompt._writeToOutput = () => undefined;
   });
 }
 
 async function main([command, first, second]) {
-  if (!(command === 'ekle' && first && second) && !(command === 'sifre' && /^\d+$/.test(first ?? '')))
+  if (!(command === 'ekle' && first && second) && !(command === 'sifre' && /^\d+$/.test(first ?? ''))
+    && !(command === 'sil' && first))
     throw new Error('Kullanım:\n  node scripts/ogrenciler.mjs ekle ogrenciler/liste.csv danisman@okul.example'
-      + '\n  node scripts/ogrenciler.mjs sifre 101');
+      + '\n  node scripts/ogrenciler.mjs sifre 101\n  node scripts/ogrenciler.mjs sil 101');
   const students = command === 'ekle' && readList(readFileSync(first));
   if (!process.env.EXPO_PUBLIC_SUPABASE_URL && existsSync('.env.local')) process.loadEnvFile('.env.local');
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
   if (!url) throw new Error('.env.local içinde EXPO_PUBLIC_SUPABASE_URL bulunamadı.');
   if (students) console.log(`${students.length} öğrenci okundu.`);
-  const api = createApi(url, await askKey());
+  if (command === 'sil') {
+    console.log(`${first} hesabı, adıyla gönderdiği mesajlar, duygu kayıtları ve görüşme talepleri kalıcı olarak silinecek.`);
+    if ((await ask('Onaylamak için aynı bilgiyi yeniden yaz: ')).trim() !== first) {
+      console.log('Vazgeçildi, hiçbir şey silinmedi.');
+      return;
+    }
+  }
+  const api = createApi(url, await ask('Supabase secret anahtarı (yazarken görünmez): ', true));
+  if (command === 'sil') {
+    await deleteStudent(api, first);
+    console.log('Hesap ve kayıtları silindi.');
+    return;
+  }
   if (command === 'sifre') {
     console.log('Yeni geçici şifre: ' + (await resetPassword(api, first)));
     return;

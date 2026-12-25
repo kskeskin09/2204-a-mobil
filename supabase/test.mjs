@@ -202,6 +202,32 @@ assert.ok(!JSON.stringify([await items(c), await lists(c)]).includes('Deneme Ö�
 assert.equal((await items(d))[0].student, 'Deneme Öğrenci');
 assert.deepEqual((await run(d, detail)).reports, []);
 
+// Deleting a student removes everything that carries the student's id and keeps the rest.
+const erase = (id) => `delete_student_records('${id}')`;
+await assert.rejects(run(c, erase(s)), { code: '42501' });
+await db.exec('reset role');
+const holders = (await db.query(`select n.nspname || '.' || r.relname as name, a.attname as col
+ from pg_constraint k join pg_class r on r.oid = k.conrelid join pg_namespace n on n.oid = r.relnamespace
+ join pg_attribute a on a.attrelid = r.oid and a.attnum = k.conkey[1]
+ where k.contype = 'f' and k.confrelid = 'auth.users'::regclass`)).rows;
+const countFor = async (id) => {
+  let total = 0;
+  for (const h of holders)
+    total += (await db.query(`select count(*)::int as n from ${h.name} where ${h.col} = '${id}'`)).rows[0].n;
+  return total;
+};
+assert.ok(holders.length >= 9 && (await countFor(s)) > 5);
+const othersBefore = await countFor(t);
+await db.exec('set role service_role');
+await assert.rejects(run(c, erase(c)), { code: '42501' });
+await run(c, erase(s));
+await run(c, erase(s));
+await db.exec(`reset role; delete from auth.users where id = '${s}'`);
+assert.equal(await countFor(s), 0);
+assert.equal(await countFor(t), othersBefore);
+assert.equal((await db.query(`select 1 from public.reports where id = '${hiddenId}'`)).rows.length, 1);
+await db.exec('set role authenticated');
+
 for (const table of ['private.meeting_requests', 'private.mood_entries', 'private.student_details'])
   await assert.rejects(db.query('select * from ' + table), { code: '42501' });
 await db.exec('set role anon');

@@ -11,7 +11,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | [App.tsx](../App.tsx) | Oturum, profil yönlendirme, tema, menü, öğrenci bildirimi, katalog filtreleri ve izleme işaretleri |
 | [AccountForm.tsx](../AccountForm.tsx) | Okul numarası veya e-postayla giriş, ilk girişte şifre belirleme, şifre güncelleme, taslak varken çıkış onayı |
 | [studentInfo.ts](../studentInfo.ts) | Sınıf ve okul numarası gösterimi, okul numarasının Auth adresine çevrilmesi |
-| [ogrenciler.mjs](../scripts/ogrenciler.mjs) | Listeden hesap açma, bilgi güncelleme ve şifre sıfırlama. Bilgisayarda secret anahtarla çalışır |
+| [ogrenciler.mjs](../scripts/ogrenciler.mjs) | Listeden hesap açma, bilgi güncelleme, şifre sıfırlama ve hesap silme. Bilgisayarda secret anahtarla çalışır |
 | [supabaseClient.ts](../supabaseClient.ts) | İstemci yapılandırması, SecureStore oturumu, oturum kilidi |
 | [CounselorInbox.tsx](../CounselorInbox.tsx) | Danışmanın aciliyete göre sıralı onarlı sayfaları, tür ve aciliyet düzeltme, İlgilendim |
 | [reportTypes.ts](../reportTypes.ts) | Olay türleri ve Tosbi'nin her türde ne yapacağı |
@@ -57,7 +57,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 
 **Bildirim** — 1–2000 karakter, salt boşluk kabul edilmez. Değişmeden yeniden gönderilen taslak aynı UUID'yi kullanır. Yeni kimlik oluşursa tekilleştirme garantisi o denemeye taşınmaz. Gizli gönderimde `student_id` boş kalır.
 
-**Öğrenci girişi** — Supabase Auth e-posta ister. Uygulama okul numarasını `numara@ogrenci.okulda-ben.invalid` adresine çevirir. Bu adrese posta gitmez. Şifreyi Supabase Auth hash olarak saklar, uygulama tablolarına şifre yazılmaz. `account_by_email` ve `save_student` yalnızca secret anahtarla çağrılır.
+**Öğrenci girişi** — Supabase Auth e-posta ister. Uygulama okul numarasını `numara@ogrenci.okulda-ben.invalid` adresine çevirir. Bu adrese posta gitmez. Şifreyi Supabase Auth hash olarak saklar, uygulama tablolarına şifre yazılmaz. `account_by_email`, `save_student` ve `delete_student_records` yalnızca secret anahtarla çağrılır.
 
 **Değerlendirme** — Gönderimden sonra uygulama `rate-report` fonksiyonuna yalnızca bildirim kimliğini verir. Fonksiyon metni adsız olarak Cloudflare'e sorar, `save_ai_rating` ile yalnızca boş alanları doldurur. Danışman `rate_report` ile değiştirir, `set_report_handled` ile kapatır. `priority` sütunu sırayı belirler. Açık intihar ve kendine zarar verme ifadeleri yapay zekâ yanıt vermese de acil sayılır. Bu ifade listesi her durumu yakalamaz.
 
