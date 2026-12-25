@@ -37,4 +37,24 @@
 - Tip kontrolü, katalog ve PGlite testleri geçti. Ekranlar örnek verilerle tarayıcıda denendi. Gerçek cihaz ve canlı Supabase denenmedi.
 - Sıradaki iş, yeni SQL dosyasını canlı veritabanına uygulamak ve [geçiş notunu](ISLETIM.md) izleyerek yeni APK'yı denemek.
 
+## 22 Aralık 2026 • Tosbi ve tanıtım turu
+
+- Proje sahibi dört görsel arasından takım elbiseli kaplumbağa Tosbi'yi seçti. Tur yalnızca öğrenciye, hesabın ilk girişinde açılır.
+- Gizlilik metninin ilk hâli onaylandı: gönderilenler öğrenciyle danışmanı arasında kalır, güvenlik tehlikesinde danışman yardım için başkalarına haber verebilir. Kayıtları kimin okuduğu değişirse [tur metnini](../StudentTour.tsx) de güncelle.
+- Tip kontrolü ve katalog testi geçti. Tur, sahte Supabase istemcisiyle tarayıcıda açık ve koyu temada, 390×844 ve 320×568 ekranda denendi. Gerçek cihaz ve canlı hesap denenmedi. SQL gerekmez.
+
+## 22 Aralık 2026 • Bilgi metinleri
+
+- Proje sahibi turun sonuna, dokununca açılan KVKK ve bilgi kutuları ile işaretlenmesi zorunlu kutucuklar istedi.
+- Kutularda “onaylıyorum” yerine “okudum, anladım” yazar. Kurulun 18.02.2026 tarihli, 2026/347 sayılı ilke kararı aydınlatma metninde onay istenmesini hatalı sayar.
+- Tur metnine yapay zekâ cümlesi eklendi, “sadece” sözcüğü çıkarıldı. Proje sahibi bu cümleyi onayladı. Metinler yapay zekâ özelliğini anlattığından ikisi birlikte yayımlanmalı.
+- Tip kontrolü, katalog testi ve sahte istemciyle tarayıcı denemesi geçti. Gerçek cihaz denenmedi.
+
+## 22 Aralık 2026 • Yapay zekâ önerileri
+
+- Proje sahibi 1–5 arası aciliyet önerisi, olay türü ve ücretsiz bir yapay zekâ istedi. Cloudflare Workers AI seçildi, çünkü ücretsiz ve metinleri saklamadığını, eğitimde kullanmadığını yazıyor.
+- 24 tür üç gruba ayrıldı. Acil türlerde Tosbi 112, Alo 183 ve danışmanı gösterir. Zorbalık gibi türlerde danışmana yönlendirir. Akademik kaygı gibi türlerde video önerir. Aciliyet 5 ise tür ne olursa olsun danışman, 112 ve Alo 183 birlikte gösterilir.
+- Uygun, izlenmemiş ve henüz önerilmemiş video her türde Önerilenler'e eklenir. Aciliyet 1 ise hiç video önerilmez, 2 ve üstünde yalnızca gerçekten uyan video önerilir. İzlenenler en alttaki İzlendi bölümüne iner.
+- Tip, fonksiyon, katalog ve PGlite testleri uydurma verilerle geçti. Gerçek yapay zekâ ilk ölçümde 28 uydurma mesajın hepsinde beklenen türü ve aciliyet aralığını verdi. Mesajların çoğu açık ifadeliydi. 12 zor mesaj eklenen ikinci ölçümde de 40 mesajın hepsi tuttu. Yapay zekâ stres videosunu 9 mesaja önerdiği için her video artık yalnızca `videoTypes` içindeki türlere öneriliyor. Uygulamanın canlı Supabase ve gerçek cihazdaki akışı doğrulanmadı.
+
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.

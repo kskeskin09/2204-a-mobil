@@ -22,9 +22,10 @@
 - **Bildirim** sekmesinde öğrenci metin yazar, **Adımı gizle** seçeneğini açabilir ve bildirimini gönderir. Gönderilmemiş metin yalnızca uygulama oturumu sırasında bellekte tutulur.
 - **Katalog** açıldığında soldaki **Öneriler** seçilidir. Öğrenci burada yalnızca danışmanının kendisine atadığı videoları görür. Danışman kendi öğrencilerine video atayabilir veya atamayı kaldırabilir. **Hepsi** tüm videoları gösterir ve sınıf, başlık, konu veya konuşmacıya göre filtrelenebilir.
 - Videolar YouTube’da açılır. Karttaki **İzledim** seçeneği iki listede de aynı onay simgesini gösterir. Tekrar dokununca işaret kalkar. İzleme bilgisi cihazdaki SecureStore içinde hesaba özel saklanır. YouTube bağlantısını açmak tek başına izleme sayılmaz.
+- Öğrenci hesabı ilk kez girdiğinde maskot **Tosbi** sekmeleri ve gizliliği anlatan kısa bir tur açar. Tur, dokununca açılan bilgi metinleriyle biter. İki “okudum, anladım” kutusu işaretlenmeden uygulama başlamaz. Tur **Ayarlar → Tanıtımı yeniden izle** ile tekrar açılır.
 - **Ayarlar** sekmesinde Sistem, Açık ve Koyu tema seçilebilir. Supabase bağlıyken öğrenci eski şifresini doğrulayarak yeni şifre belirleyebilir ve oturumunu kapatabilir.
 
-- Danışman gelen kutusunda kendisine yönlendirilen bildirimleri en yeniden başlayarak onarlı sayfalarda görebilir. Yenile ilk sayfaya döner. Satıra dokununca mesaj ve varsa öğrenci hesap kodu açılır. Hesap kodu Supabase kullanıcı kimliğidir. İdareciye gelen kutusu açılmaz.
+- Danışman gelen kutusunda kendisine yönlendirilen bildirimleri en acilden başlayarak onarlı sayfalarda görebilir. İsterse en yeniye göre sıralar veya türe göre süzer. Aciliyeti ve türü değiştirebilir, **İlgilendim** dediği bildirim en alta iner. Yenile ilk sayfaya döner. Satıra dokununca mesaj ve varsa öğrenci hesap kodu açılır. Hesap kodu Supabase kullanıcı kimliğidir. İdareciye gelen kutusu açılmaz.
 - Taslak varken çıkış onay ister. Gönderim doğrulanamazsa metni ve gizlilik seçimini değiştirmeden tekrar denemek aynı bildirim kimliğini kullanır. Taslak ve kimlik uygulama kapanınca kaybolur.
 
 ## Geliştirme
@@ -35,7 +36,7 @@ Node.js 22.13 veya üstü ile:
 npm ci
 npm start
 npm run typecheck
-node --experimental-strip-types --test videos.test.mjs
+node --experimental-strip-types --test videos.test.mjs supabase/functions/rate-report/test.mjs
 ```
 
 Expo SDK 54 ile uyumlu bir geliştirme ortamı gerekir. Android için `npx expo run:android`, macOS üzerinde iOS için `npx expo run:ios` kullanılabilir.
@@ -44,7 +45,7 @@ Expo SDK 54 ile uyumlu bir geliştirme ortamı gerekir. Android için `npx expo 
 
 `main` dalına yapılan gönderimler ve elle başlatılan **Android Nightly** çalıştırmaları kurulabilir APK üretir. GitHub’da **Actions → Android Nightly → başarılı çalıştırma → Artifacts** bölümündeki ZIP dosyası `okulda-ben-nightly.apk` dosyasını içerir. APK, Metro çalışmadan açılır ve Android test anahtarıyla imzalanır. GitHub Actions çıktısı 14 gün saklanır.
 
-Video havuzu `videos.ts` içindedir. Yeni video eklerken veritabanındaki video kimliği kısıtını da güncelle.
+Video havuzu `videos.ts` içindedir. Yeni video eklerken veritabanındaki video kimliği kısıtını ve `supabase/functions/rate-report/index.ts` içindeki açıklamaları ve videonun uygun olduğu türleri (`videoTypes`) de güncelle.
 
 ## Randevu ve günlük
 
@@ -80,4 +81,4 @@ Mobil pakete Supabase'in paylaşılabilir anahtarı eklenir. Yönetici anahtarla
 
 - Mobil istemci `submit_report` fonksiyonuna metni, ad gizleme seçimini ve rastgele bildirim kimliğini verir. Fonksiyon danışmanı oturumdan bulur. Ad gizleme açıksa `student_id` boş kalır. Aynı gönderim tekrar denenirse ikinci bildirim oluşmaz.
 - Danışman yalnızca kendi `counselor_id` değerine sahip bildirimleri okuyabilir. Danışman değiştiğinde eski kayıtlar ilk atandıkları danışmanda kalır.
-- Kategori ve risk alanları yeni kayıtlarda boştur. Bu alanları dolduracak sınıflandırma adımı sonradan bağlanır.
+- Aciliyet ve türü [yapay zekâ](docs/ISLETIM.md) önerir. Yanıt gelmezse bildirim **Değerlendirilmedi** olarak 5'lerin hemen altında görünür.

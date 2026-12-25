@@ -10,6 +10,15 @@
 
 **22 Aralık 2026 geçişi** — [20261222000000_meetings_moods_students.sql](../supabase/migrations/20261222000000_meetings_moods_students.sql) dosyası eski randevu ve günlük fonksiyonlarını kaldırır. Eski günlük kayıtlarını danışmana kapalı olarak yeni tabloya taşır. SQL uygulanınca eski APK'larda bu iki bölüm çalışmaz. Dosyayı uygula, ardından yeni APK'yı kur. Günü geçmemiş açık istekler yeni listeye taşınır. Eski randevular `private.appointments` tablosunda saklanır ama uygulamada görünmez.
 
+**Yapay zekâ geçişi** — Önce [20261222010000_report_ratings.sql](../supabase/migrations/20261222010000_report_ratings.sql) dosyasını uygula, sonra yeni APK'yı kur. SQL uygulanmadan yeni APK'da gelen kutusu açılmaz. Fonksiyon kurulmazsa uygulama çalışır, bildirimler Değerlendirilmedi kalır.
+
+1. Cloudflare panelinde Workers AI için REST API anahtarı oluştur, Account ID değerini kopyala.
+2. Supabase'de Edge Functions → Secrets bölümüne `CLOUDFLARE_ACCOUNT_ID` ve `CLOUDFLARE_AI_TOKEN` ekle. Anahtarı depoya, uygulamaya veya sohbete yazma.
+3. Edge Functions bölümünde `rate-report` adlı fonksiyon oluştur, [index.ts](../supabase/functions/rate-report/index.ts) içeriğinin tamamını yapıştırıp yayınla.
+4. Uydurma bir bildirim gönder. Değerlendirilmedi kalırsa fonksiyonun Logs sekmesine bak. Kayıtlara mesaj metni yazılmaz.
+
+Günlük ücretsiz hak bitince Cloudflare istekleri reddeder ve bildirimler Değerlendirilmedi kalır. Danışman gelen kutusunu açınca eksikler yeniden denenir.
+
 ### 1. Fonksiyon ve çağrı yetkileri
 
 ```sql
@@ -24,7 +33,9 @@ with expected(signature) as (
     ('public.delete_mood(uuid)'),
     ('public.student_detail(uuid)'),
     ('public.assigned_videos()'),
-    ('public.set_video_assignment(uuid,text,boolean)')
+    ('public.set_video_assignment(uuid,text,boolean)'),
+    ('public.rate_report(uuid,text,integer)'),
+    ('public.set_report_handled(uuid,boolean)')
 ), resolved as (
   select signature, to_regprocedure(signature) as fn from expected
 )
@@ -34,7 +45,7 @@ select signature, fn is not null as mevcut,
 from resolved order by signature;
 ```
 
-On satırın her birinde sırasıyla `true`, `true`, `false` beklenir. Bu kontrol çağırma iznini ölçer. Hesapların birbirinin kayıtlarına erişemediğini ayrıca test et.
+On iki satırın her birinde sırasıyla `true`, `true`, `false` beklenir. Bu kontrol çağırma iznini ölçer. Hesapların birbirinin kayıtlarına erişemediğini ayrıca test et.
 
 ### 2. Eksik roller ve atamalar
 

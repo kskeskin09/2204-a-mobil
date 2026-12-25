@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const db = new PGlite();
 const [s, t, c, d] = [1, 2, 3, 4].map((n) => '00000000-0000-4000-8000-00000000000' + n);
 await db.exec(`
- create role anon; create role authenticated; create schema auth;
+ create role anon; create role authenticated; create role service_role; create schema auth;
  create table auth.users(id uuid primary key,email text);
  create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
 `);
@@ -105,6 +105,42 @@ assert.deepEqual((await run(t, 'assigned_videos()'))[0].videos, []);
 await run(c, assign.replace('true', 'false'));
 assert.deepEqual((await run(s, 'assigned_videos()'))[0].videos, []);
 
+// Ratings: the AI fills empty ones only, the counselor can change them, students and other counselors cannot.
+const reportRows = async (user) => {
+  await db.exec("set test.uid='" + user + "'");
+  return (await db.query(`select id, message, category, risk_level, ai_rated, priority from reports
+    order by priority desc, created_at desc, id desc`)).rows;
+};
+const inbox = await reportRows(c);
+const reportId = (message) => inbox.find((r) => r.message === message).id;
+const [hiddenId, namedId, otherId] = ['hidden text', 'named text', 'other student'].map(reportId);
+const aiRating = async (id, type, risk) => {
+  await db.exec('reset role; set role service_role');
+  await db.query(`select save_ai_rating('${id}','${type}',${risk})`);
+  await db.exec('reset role; set role authenticated');
+};
+await assert.rejects(run(c, `save_ai_rating('${namedId}','fight',2)`), { code: '42501' });
+await aiRating(namedId, 'academic_anxiety', 3);
+await aiRating(hiddenId, 'self_harm', 1);
+await aiRating(hiddenId, 'other', 1);
+assert.deepEqual(
+  (await reportRows(c)).map((r) => [r.message, r.category, r.risk_level, r.ai_rated]),
+  [['hidden text', 'self_harm', 5, true], ['other student', null, null, false], ['named text', 'academic_anxiety', 3, true]],
+);
+const rate = `rate_report('${namedId}','fight',5)`;
+for (const user of [s, d]) await assert.rejects(run(user, rate), { code: '42501' });
+await assert.rejects(run(c, rate.replace('fight', 'unknown')), { code: '23514' });
+await assert.rejects(run(c, rate.replace(',5)', ',6)')), { code: '23514' });
+await run(c, rate);
+await aiRating(namedId, 'other', 1);
+const handled = `set_report_handled('${hiddenId}',true)`;
+for (const user of [s, d]) await assert.rejects(run(user, handled), { code: '42501' });
+await run(c, handled);
+assert.deepEqual((await reportRows(c)).map((r) => [r.id, r.priority]), [[namedId, 50], [otherId, 45], [hiddenId, 0]]);
+await run(c, handled.replace('true', 'false'));
+assert.equal((await reportRows(c)).find((r) => r.id === hiddenId).priority, 50);
+assert.equal((await reportRows(s)).length, 0);
+
 // After a counselor change the former counselor loses access and the open request can be moved.
 await db.exec(`reset role; update private.counselor_assignments set counselor_id = '${d}' where student_id = '${s}';
  set role authenticated;`);
@@ -118,7 +154,7 @@ assert.deepEqual((await run(d, detail)).reports, []);
 for (const table of ['private.meeting_requests', 'private.mood_entries'])
   await assert.rejects(db.query('select * from ' + table), { code: '42501' });
 await db.exec('set role anon');
-for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail])
+for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail, rate, handled])
   await assert.rejects(db.query('select public.' + call), { code: '42501' });
 await db.close();
-console.log('Meeting, mood, student detail and video access tests passed');
+console.log('Meeting, mood, student detail, report rating and video access tests passed');
