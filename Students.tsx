@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Pressable, Text, TextInput, View } from 'react-native';
 import { styles } from './Appointments';
 import { dateFormat } from './CounselorInbox';
 import { MoodChart, moodLabel, type MoodEntry } from './Mood';
@@ -217,7 +217,60 @@ export function MyDetails({ client, colors }: Props) {
         {data.name}
       </Text>
       <Text style={s.text}>{studentInfoText(data)}</Text>
-      <Text style={s.muted}>Bir yanlışlık varsa danışmanına söyleyebilirsin.</Text>
     </View>
+  );
+}
+
+/** Sends a request, never deletes by itself. Hidden while its state is unknown. */
+export function DeleteAccount({ client, colors }: Props) {
+  const { data, load } = useRpc<boolean>(client, 'deletion_request');
+  const [saving, setSaving] = useState(false);
+  const s = styles(colors);
+  if (data === undefined) return null;
+  async function send(wanted: boolean) {
+    setSaving(true);
+    try {
+      const { error } = await supportRpc(client, 'deletion_request', { p_wanted: wanted });
+      if (error) throw error;
+      await load();
+    } catch {
+      Alert.alert('Gönderilemedi', 'Biraz sonra tekrar dene.');
+    } finally {
+      setSaving(false);
+    }
+  }
+  function confirm() {
+    Alert.alert('Emin misin?', 'Hesabın bir hafta içinde silinir.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Evet, sil', style: 'destructive', onPress: () => void send(true) },
+    ]);
+  }
+  if (data) {
+    return (
+      <View style={[s.card, s.row]}>
+        <Text accessibilityLiveRegion="polite" style={[s.text, { flex: 1 }]}>
+          Hesabın silinecek.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Hesabımı silmekten vazgeç"
+          disabled={saving}
+          style={[s.action, saving && s.dim]}
+          onPress={() => void send(false)}
+        >
+          <Text style={s.link}>Vazgeç</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={saving}
+      style={[s.action, { backgroundColor: 'transparent' }, saving && s.dim]}
+      onPress={confirm}
+    >
+      <Text style={[s.link, { color: colors.clay }]}>Hesabımı sil</Text>
+    </Pressable>
   );
 }

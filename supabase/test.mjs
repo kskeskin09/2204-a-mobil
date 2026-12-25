@@ -203,6 +203,21 @@ assert.equal((await items(d))[0].student, 'Deneme Öğrenci');
 assert.deepEqual((await run(d, detail)).reports, []);
 
 // Deleting a student removes everything that carries the student's id and keeps the rest.
+// The request only marks the account and can be withdrawn.
+await db.exec('reset role');
+await apply([files.find((f) => f.includes('delete_student'))]);
+await db.exec('set role authenticated');
+const requests = 'open_deletion_requests()';
+assert.equal(await run(s, 'deletion_request()'), false);
+for (const wanted of [true, true, false, true]) assert.equal(await run(s, `deletion_request(${wanted})`), wanted);
+assert.equal(await run(s, 'deletion_request()'), true);
+assert.equal(await run(t, 'deletion_request()'), false);
+await assert.rejects(run(c, 'deletion_request(true)'), { code: '42501' });
+await assert.rejects(run(c, requests), { code: '42501' });
+assert.ok((await items(s)).length > 0);
+await db.exec('set role service_role');
+assert.deepEqual((await run(c, requests)).map((r) => [r.name, r.info.number]), [['Deneme Öğrenci', '101']]);
+await db.exec('set role authenticated');
 const erase = (id) => `delete_student_records('${id}')`;
 for (const call of [erase(s), `student_summary('${s}')`]) await assert.rejects(run(c, call), { code: '42501' });
 await db.exec('reset role');
@@ -231,10 +246,10 @@ assert.equal(await countFor(t), othersBefore);
 assert.equal((await db.query(`select 1 from public.reports where id = '${hiddenId}'`)).rows.length, 1);
 await db.exec('set role authenticated');
 
-for (const table of ['private.meeting_requests', 'private.mood_entries', 'private.student_details'])
+for (const table of ['private.meeting_requests', 'private.mood_entries', 'private.student_details', 'private.deletion_requests'])
   await assert.rejects(db.query('select * from ' + table), { code: '42501' });
 await db.exec('set role anon');
-for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail, rate, handled, 'my_details()'])
+for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail, rate, handled, 'my_details()', 'deletion_request()'])
   await assert.rejects(db.query('select public.' + call), { code: '42501' });
 await db.close();
 console.log('Meeting, mood, student detail, report rating and video access tests passed');

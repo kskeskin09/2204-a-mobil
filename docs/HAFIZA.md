@@ -69,6 +69,8 @@
 
 - Proje sahibi saklama süresine karar verdi: hesap açık olduğu sürece saklanır, talepten sonra en geç bir haftada silinir. Proje bitince veya öğrenci okuldan ayrılınca da silinir.
 - 2204-A projesi metinde amaç olarak yazıldı. Hukuki sebebi okul belirleyecek, yeri boş bırakıldı.
+- Öğrenci Ayarlar'dan silme talebi gönderir, uygulama önce “Emin misin?” diye sorar. Hesap silinene kadar vazgeçebilir. Silmeyi proje sahibi komutla yapar.
+- Proje sahibi arayüz yazılarının kısa olmasını, düğmelerin ve teknik ayrıntıların açıklanmamasını istedi.
 - Silme aracı PGlite ve sahte sunucuyla denendi. Canlı Supabase'de denenmedi. Proje bitişinde silme otomatik değildir, komut elle çalıştırılır.
 
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.

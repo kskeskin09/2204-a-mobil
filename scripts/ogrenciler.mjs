@@ -2,6 +2,7 @@
  * Okulun öğrenci listesinden hesap açar. Yalnızca güvenilir bir bilgisayarda çalıştır.
  *   node scripts/ogrenciler.mjs ekle ogrenciler/liste.csv danisman@okul.example
  *   node scripts/ogrenciler.mjs sifre 101
+ *   node scripts/ogrenciler.mjs talepler
  *   node scripts/ogrenciler.mjs sil 101
  * Kullanımı docs/ISLETIM.md anlatır. Liste ve şifre dosyaları Git dışındaki ogrenciler/ klasöründe kalır.
  */
@@ -158,6 +159,15 @@ export async function deleteStudent(api, login, confirm) {
   return true;
 }
 
+const studentLine = (name, info) => name + (info ? `, ${info.class}/${info.section}, okul no ${info.number}` : '');
+
+/** Students who asked for deletion in the app, oldest first, with the last day promised to them. */
+export async function listRequests(api) {
+  const day = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
+  return (await api('/rest/v1/rpc/open_deletion_requests', {})).map(({ name, info, at }) =>
+    `${studentLine(name, info)}. Son gün: ${day.format(new Date(Date.parse(at) + 7 * 24 * 60 * 60 * 1000))}`);
+}
+
 /** A hidden answer is for the key, which is typed each time, never stored and never shown. */
 function ask(text, hidden = false) {
   return new Promise((resolve) => {
@@ -173,18 +183,23 @@ function ask(text, hidden = false) {
 
 async function main([command, first, second]) {
   if (!(command === 'ekle' && first && second) && !(command === 'sifre' && /^\d+$/.test(first ?? ''))
-    && !(command === 'sil' && first))
+    && !(command === 'sil' && first) && command !== 'talepler')
     throw new Error('Kullanım:\n  node scripts/ogrenciler.mjs ekle ogrenciler/liste.csv danisman@okul.example'
-      + '\n  node scripts/ogrenciler.mjs sifre 101\n  node scripts/ogrenciler.mjs sil 101');
+      + '\n  node scripts/ogrenciler.mjs sifre 101\n  node scripts/ogrenciler.mjs talepler\n  node scripts/ogrenciler.mjs sil 101');
   const students = command === 'ekle' && readList(readFileSync(first));
   if (!process.env.EXPO_PUBLIC_SUPABASE_URL && existsSync('.env.local')) process.loadEnvFile('.env.local');
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
   if (!url) throw new Error('.env.local içinde EXPO_PUBLIC_SUPABASE_URL bulunamadı.');
   if (students) console.log(`${students.length} öğrenci okundu.`);
   const api = createApi(url, await ask('Supabase secret anahtarı (yazarken görünmez): ', true));
+  if (command === 'talepler') {
+    const requests = await listRequests(api);
+    console.log(requests.length ? requests.join('\n') : 'Bekleyen silme talebi yok.');
+    return;
+  }
   if (command === 'sil') {
     const deleted = await deleteStudent(api, first, async ({ name, info, reports, moods, meetings }) => {
-      console.log(`\n${name}${info ? `, ${info.class}/${info.section}, okul no ${info.number}` : ''}`);
+      console.log('\n' + studentLine(name, info));
       console.log(`Hesapla birlikte ${reports} bildirim, ${moods} duygu kaydı ve ${meetings} görüşme talebi silinecek.`);
       console.log('Bu işlem geri alınamaz.');
       const answer = await ask('Emin misin? Silmek için EVET yaz: ');

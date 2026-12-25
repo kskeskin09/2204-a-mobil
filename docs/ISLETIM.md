@@ -41,7 +41,15 @@ Listeyi düzeltip komutu yeniden çalıştırabilirsin. Var olan öğrencilerin 
 node scripts/ogrenciler.mjs sifre 101
 ```
 
-**Hesap silme** — Önce [20261225010000_delete_student.sql](../supabase/migrations/20261225010000_delete_student.sql) dosyasını bir kez uygula. Silme talebinden sonra en geç bir hafta içinde, ayrıca proje bitince veya öğrenci okuldan ayrılınca şu komutu çalıştır. Komut önce hesabın kime ait olduğunu ve silinecek kayıtların sayısını gösterir, “Emin misin?” diye sorar. EVET yazılmadan hiçbir şey silinmez. Silme geri alınamaz. Eski deneme hesaplarında numara yerine e-posta yaz.
+**Hesap silme** — Önce [20261225010000_delete_student.sql](../supabase/migrations/20261225010000_delete_student.sql) dosyasını uygula. Bu dosya yeniden çalıştırılabilir.
+
+Öğrenci Ayarlar'daki **Hesabımı sil** düğmesiyle talep gönderir, hesap silinene kadar vazgeçebilir. Talepler için bildirim gelmez, haftada en az iki kez bak:
+
+```sh
+node scripts/ogrenciler.mjs talepler
+```
+
+Silme talebinden sonra en geç bir hafta içinde, ayrıca proje bitince veya öğrenci okuldan ayrılınca şu komutu çalıştır. Komut önce hesabın kime ait olduğunu ve silinecek kayıtların sayısını gösterir, “Emin misin?” diye sorar. EVET yazılmadan hiçbir şey silinmez. Silme geri alınamaz. Eski deneme hesaplarında numara yerine e-posta yaz.
 
 ```sh
 node scripts/ogrenciler.mjs sil 101

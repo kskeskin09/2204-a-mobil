@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import {
-  addStudents, createApi, deleteStudent, readList, resetPassword, studentDomain, temporaryPassword,
+  addStudents, createApi, deleteStudent, listRequests, readList, resetPassword, studentDomain, temporaryPassword,
 } from './ogrenciler.mjs';
 import * as app from '../studentInfo.ts';
 
@@ -54,6 +54,8 @@ test('creates, resumes, updates and resets accounts', async () => {
       const user = users.find((u) => u.email === body.p_email);
       return reply(200, user ? { id: user.id, role: user.role ?? null, ready: !!user.details } : null);
     }
+    if (path.endsWith('/open_deletion_requests'))
+      return reply(200, [{ name: 'Çiğdem Örnek', info: { class: '9', section: 'A', number: '101' }, at: '2026-12-25T22:00:00Z' }]);
     if (path.endsWith('/student_summary')) return reply(200, { name: users.find((u) => u.id === body.p_id).email });
     if (path.endsWith('/delete_student_records')) {
       users.find((u) => u.id === body.p_id).cleared = true;
@@ -104,6 +106,7 @@ test('creates, resumes, updates and resets accounts', async () => {
     assert.equal(user('101').password, fresh);
     await assert.rejects(resetPassword(api, '999'), /bulunamadı/);
     users.push({ id: 'old', email: 'deneme@x', role: 'student' });
+    assert.deepEqual(await listRequests(api), ['Çiğdem Örnek, 9/A, okul no 101. Son gün: 2 Ocak 2027']);
     const before = users.length;
     let shown;
     assert.equal(await deleteStudent(api, '101', (summary) => { shown = summary; return false; }), false);

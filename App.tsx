@@ -30,7 +30,7 @@ import { palettes, type Palette, type ThemePreference } from './theme';
 import { useKeyboardScroll, type KeyboardScrollTarget } from './useKeyboardScroll';
 import * as SecureStore from 'expo-secure-store';
 import { Journal, Recommendations, VideoList, supportRpc } from './StudentSupport';
-import { MyDetails, Students } from './Students';
+import { DeleteAccount, MyDetails, Students } from './Students';
 import { Appointments, useAppointments } from './Appointments';
 import { StudentTour, useStudentTour } from './StudentTour';
 import { TosbiHelp, askTosbi, type Help } from './TosbiHelp';
@@ -58,12 +58,11 @@ const counselorTabs: typeof studentTabs = [
 const themeOptions: readonly {
   value: ThemePreference;
   label: string;
-  description: string;
   icon: Icon;
 }[] = [
-  { value: 'system', label: 'Sistem', description: 'Cihazının görünümünü takip eder.', icon: 'smartphone' },
-  { value: 'light', label: 'Açık', description: 'Açık zemin ve yumuşak yeşil tonları.', icon: 'sun' },
-  { value: 'dark', label: 'Koyu', description: 'Koyu zemin ve yumuşak yeşil tonları.', icon: 'moon' },
+  { value: 'system', label: 'Sistem', icon: 'smartphone' },
+  { value: 'light', label: 'Açık', icon: 'sun' },
+  { value: 'dark', label: 'Koyu', icon: 'moon' },
 ];
 
 const themeStorageKey = 'yaninda.theme';
@@ -719,8 +718,8 @@ function SchoolApp({
                         </View>
                         <Text accessibilityLiveRegion="polite" style={styles.caption}>
                           {hideName
-                            ? 'Danışmanın adını, sınıfını, şubeni ve okul numaranı görmez. Metne seni tanıtabilecek bilgiler yazma.'
-                            : 'Danışmanın mesajınla birlikte adını, sınıfını, şubeni ve okul numaranı da görür.'}
+                            ? 'Danışmanın kim olduğunu görmez. Metne seni tanıtacak bilgiler yazma.'
+                            : 'Danışmanın mesajı senin gönderdiğini görür.'}
                         </Text>
                         <Pressable
                           accessibilityRole="button"
@@ -797,7 +796,6 @@ function SchoolApp({
                   <Text accessibilityRole="header" style={styles.pageTitle}>
                     Ayarlar
                   </Text>
-                  <Text style={styles.body}>Görünümünü ve hesabını yönet.</Text>
                 </View>
               )}
               {tab === 'catalog' && !allVideos && (
@@ -893,7 +891,6 @@ function SchoolApp({
                           </View>
                           <View style={styles.flex}>
                             <Text style={styles.cardTitle}>{option.label}</Text>
-                            <Text style={styles.caption}>{option.description}</Text>
                           </View>
                           <Feather
                             name={selected ? 'check-circle' : 'circle'}
@@ -919,6 +916,7 @@ function SchoolApp({
                     hasDraft={!!message.trim()}
                     onKeyboardTarget={setKeyboardTarget}
                   />
+                  {!counselor && <DeleteAccount client={client} colors={colors} />}
                 </View>
               )}
             </ScrollView>

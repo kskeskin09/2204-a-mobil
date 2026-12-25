@@ -31,6 +31,7 @@
 | A sınav kaygısı, zorbalık ve istismar içeren üç uydurma bildirim gönderir. | Tosbi sırasıyla video önerir, danışmana yönlendirir, 112 ve Alo 183'ü gösterir. C'de en acil olan en üsttedir. |
 | C aciliyeti değiştirir ve İlgilendim der. | Sıra yenilemeyle değişir, ilgilenilen bildirim en alta iner. |
 | Yeni öğrenci okul numarası ve geçici şifreyle girer. | Önce kendi şifresini belirler, sonra Tosbi turu açılır. Ayarlar'da kendi bilgilerini görür. Danışman e-postasıyla girer. |
+| A Hesabımı sil der, önce Vazgeç sonra Evet, sil seçer, ardından talebi geri çeker. | Talep yalnızca Evet, sil ile oluşur ve `talepler` listesinde görünür. Geri çekilince listeden çıkar. A bu sürede uygulamayı kullanır. |
 | Uydurma bir deneme öğrencisi `sil` komutuyla silinir. | Öğrenci artık giremez. C'nin listesinde, gelen kutusunda ve randevularında adıyla gönderdikleri kalmaz. Adı gizli bildirim kalır. |
 | Küçük ekran, büyük yazı, koyu tema, klavye ve hızlı sekme geçişlerini dene. | Alanlar erişilebilir, vurgu simge ve etiketi birlikte kapsar, Katalog tekrar Öneriler ile açılır. |
 
