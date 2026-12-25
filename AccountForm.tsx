@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Alert, AppState, Keyboard, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { loginEmail } from './studentInfo';
 import type { Palette } from './theme';
 import type { KeyboardScrollTarget } from './useKeyboardScroll';
 
 type Props = {
   client: SupabaseClient | null;
   colors: Palette;
-  mode: 'login' | 'password';
+  /** first: the student replaces the temporary password before using the app. */
+  mode: 'login' | 'password' | 'first';
   disabled?: boolean;
   hasDraft?: boolean;
   onKeyboardTarget?: (target: KeyboardScrollTarget | null) => void;
@@ -20,6 +22,7 @@ export function AccountForm({
   client, colors, mode, disabled = false, hasDraft = false, onKeyboardTarget,
 }: Props) {
   const login = mode === 'login';
+  const oldLabel = mode === 'first' ? 'Sana verilen şifre' : 'Eski şifre';
   const styles = createStyles(colors);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,13 +55,14 @@ export function AccountForm({
   async function submit() {
     if (!client || !canSubmit || running.current) return;
     setNotice('');
-    if (login && !/^[^\s@]+@[^\s@]+$/.test(email.trim())) {
-      setNotice('Geçerli bir e-posta adresi gir.');
+    const address = loginEmail(email);
+    if (login && !/^[^\s@]+@[^\s@]+$/.test(address)) {
+      setNotice('Okul numaranı yalnızca rakamlarla yaz.');
       emailInput.current?.focus();
       return;
     }
     if (!login && password === nextPassword) {
-      setNotice('Yeni şifren eski şifrenden farklı olmalı.');
+      setNotice('Yeni şifren öncekinden farklı olmalı.');
       return;
     }
     if (!login && nextPassword !== confirmation) {
@@ -72,18 +76,24 @@ export function AccountForm({
     Keyboard.dismiss();
     try {
       if (login) {
-        const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+        const { error } = await client.auth.signInWithPassword({ email: address, password });
         if (error) {
           setNotice(error.code === 'invalid_credentials'
-            ? 'E-posta veya şifre hatalı.'
+            ? 'Okul numarası veya şifre hatalı.'
+            : error.code === 'over_request_rate_limit'
+            ? 'Şu an çok fazla giriş deneniyor. Birkaç dakika sonra tekrar dene.'
             : 'Giriş yapılamadı. Bağlantını ve hesap bilgilerini kontrol edip tekrar dene.');
         }
       } else {
-        const { error } = await client.auth.updateUser({ password: nextPassword, current_password: password });
+        const { error } = await client.auth.updateUser({
+          password: nextPassword,
+          current_password: password,
+          ...(mode === 'first' && { data: { temporary_password: false } }),
+        });
         if (error) {
           setNotice(error.code === 'weak_password'
             ? 'Yeni şifre hesabın güvenlik koşullarını karşılamıyor.'
-            : 'Şifre değiştirilemedi. Eski şifreni kontrol edip tekrar dene.');
+            : `Şifre değiştirilemedi. ${mode === 'first' ? 'Sana verilen şifreyi' : 'Eski şifreni'} kontrol edip tekrar dene.`);
           return;
         }
         setPassword('');
@@ -126,14 +136,19 @@ export function AccountForm({
 
   return (
     <View style={styles.form}>
-      <Text accessibilityRole="header" style={styles.title}>{login ? 'Hoş geldin' : 'Şifreni değiştir'}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{login ? 'Hoş geldin' : mode === 'first' ? 'Kendi şifreni belirle' : 'Şifreni değiştir'}</Text>
+      {mode === 'first' && (
+        <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
+          Devam etmek için yalnızca senin bildiğin yeni bir şifre seç.
+        </Text>
+      )}
       {login && (
         <>
           <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>Okulunun verdiği hesapla giriş yap.</Text>
-          <Text style={styles.label}>E-posta</Text>
+          <Text style={styles.label}>Okul numarası</Text>
           <TextInput
-            accessibilityLabel="E-posta"
-            placeholder="ornek@okul.edu.tr"
+            accessibilityLabel="Okul numarası. Danışmanlar e-posta yazar."
+            placeholder="Danışmansan e-postanı yaz"
             placeholderTextColor={colors.muted}
             onFocus={() => onKeyboardTarget?.(emailInput.current)}
             onBlur={() => onKeyboardTarget?.(null)}
@@ -152,11 +167,11 @@ export function AccountForm({
           />
         </>
       )}
-      <Text style={styles.label}>{login ? 'Şifre' : 'Eski şifre'}</Text>
+      <Text style={styles.label}>{login ? 'Şifre' : oldLabel}</Text>
       <View>
         <TextInput
           ref={passwordInput}
-          accessibilityLabel={login ? 'Şifre' : 'Eski şifre'}
+          accessibilityLabel={login ? 'Şifre' : oldLabel}
           placeholder={login ? 'Şifreni gir' : undefined}
           placeholderTextColor={colors.muted}
           autoComplete="current-password"

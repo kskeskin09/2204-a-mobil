@@ -22,7 +22,7 @@
 - **Bildirimler** — Öğrencinin danışmana gönderdiği metin ile randevu değişikliği uyarısı iki ayrı akıştır. Kullanıcı telefona anlık bildirim almayı bekliyorsa bu ihtiyaç ayrıca ele alınmalı.
 - **Katalog** — Tek alt sekme. Her açılışta soldaki Öneriler seçilir. Öğrenci yalnızca kendi danışmanının atamalarını görür. Hepsi tüm havuzu gösterir. Önceki sabit örnek atamalar kaldırıldı. Harici YouTube oynatımı doğrulanamadığından İzledim işaretini kullanıcı koyar.
 - **Günlük** — Gönüllü ve kişisel. Saatte bir gönderilebilir. Proje sahibi bu sınırın ve geri sayımın arayüzde yazmasını istemiyor. Arayüz metinlerinde teknik bilgiden kaçın. 22 Aralık 2026 kararıyla duygu seçimi danışmana açılır, not şimdilik danışmana gösterilmez. Otomatik psikolojik değerlendirme yapılmaz.
-- **Kimlik** — Adımı gizle yalnızca bildirim kaydındaki öğrenci bağlantısını kaldırır. Serbest metin kişiyi tanıtabilir. Randevuda danışman öğrencinin okul hesabını görür.
+- **Kimlik** — Adımı gizle yalnızca bildirim kaydındaki öğrenci bağlantısını kaldırır. Serbest metin kişiyi tanıtabilir. 25 Aralık 2026 kararıyla danışman adını gizlemeyen öğrencinin adını, sınıfını, şubesini ve okul numarasını görür.
 
 ## Geçmiş ve belgeleme
 
@@ -56,5 +56,13 @@
 - 24 tür üç gruba ayrıldı. Acil türlerde Tosbi 112, Alo 183 ve danışmanı gösterir. Zorbalık gibi türlerde danışmana yönlendirir. Akademik kaygı gibi türlerde video önerir. Aciliyet 5 ise tür ne olursa olsun danışman, 112 ve Alo 183 birlikte gösterilir.
 - Uygun, izlenmemiş ve henüz önerilmemiş video her türde Önerilenler'e eklenir. Aciliyet 1 ise hiç video önerilmez, 2 ve üstünde yalnızca gerçekten uyan video önerilir. İzlenenler en alttaki İzlendi bölümüne iner.
 - Tip, fonksiyon, katalog ve PGlite testleri uydurma verilerle geçti. Gerçek yapay zekâ ilk ölçümde 28 uydurma mesajın hepsinde beklenen türü ve aciliyet aralığını verdi. Mesajların çoğu açık ifadeliydi. 12 zor mesaj eklenen ikinci ölçümde de 40 mesajın hepsi tuttu. Yapay zekâ stres videosunu 9 mesaja önerdiği için her video artık yalnızca `videoTypes` içindeki türlere öneriliyor. Uygulamanın canlı Supabase ve gerçek cihazdaki akışı doğrulanmadı.
+
+## 25 Aralık 2026 • Öğrenci bilgileri ve okul numarasıyla giriş
+
+- Proje sahibi ad soyad, sınıf, şube ve okul numarasının uygulamada görünmesini, adı gizli bildirimlerde görünmemesini istedi. Giriş için okul numarası ve şifreyi seçti. Öğrencilerden e-posta toplanmaz.
+- Yakında gerçek öğrencilerle beta yapılacak. Canlı veritabanına uydurma öğrenci ekleme. Gerçek listeyi proje sahibi kendi bilgisayarında yükler.
+- Bilgi metinleri yeni alanlarla güncellendi, `infoVersion` değişti. Öğrenciler metinleri yeniden görür.
+- Tip, katalog, liste aracı ve PGlite testleri uydurma verilerle geçti. Ekranlar sahte istemciyle tarayıcıda denendi. Canlı Supabase'de hesap açma, okul numarasıyla giriş ve gerçek cihaz denenmedi.
+- Sıradaki iş, SQL dosyasını uygulamak, yeni APK'yı kurmak ve KVKK metnindeki boşlukları okulla doldurmak.
 
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.

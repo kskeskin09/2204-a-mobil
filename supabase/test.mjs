@@ -141,6 +141,55 @@ await run(c, handled.replace('true', 'false'));
 assert.equal((await reportRows(c)).find((r) => r.id === hiddenId).priority, 50);
 assert.equal((await reportRows(s)).length, 0);
 
+// Names, classes and school numbers.
+const lists = async (user) => run(user, 'assigned_videos()');
+assert.equal((await lists(c)).find((r) => r.id === s).label, 's');
+assert.equal((await lists(c)).find((r) => r.id === s).info, null);
+assert.equal(await run(s, 'my_details()'), null);
+await db.exec(`reset role; insert into private.student_details values
+ ('${s}','Deneme Öğrenci','9','A','101'),('${t}','Örnek Kişi','Hazırlık','B','102'); set role authenticated;`);
+const info = { class: '9', section: 'A', number: '101' };
+assert.deepEqual(await run(s, 'my_details()'), { name: 'Deneme Öğrenci', ...info });
+assert.equal((await run(t, 'my_details()')).number, '102');
+await assert.rejects(run(c, 'my_details()'), { code: '42501' });
+const listed = (await lists(c)).find((r) => r.id === s);
+assert.deepEqual([listed.label, listed.info], ['Deneme Öğrenci', info]);
+const own = await lists(s);
+assert.deepEqual([own.length, own[0].label, own[0].info], [1, null, null]);
+assert.deepEqual(await lists(d), []);
+const requested = (await items(c)).find((m) => m.student === 'Deneme Öğrenci');
+assert.deepEqual(requested.info, info);
+assert.ok((await items(s)).every((m) => m.student === null && m.info === null));
+// A report without a name carries nothing that leads to the student.
+const { rows: [anonymous] } = await db.query(`select * from public.reports where id = '${hiddenId}'`);
+assert.equal(anonymous, undefined);
+await db.exec("set test.uid='" + c + "'");
+const { rows: [seen] } = await db.query(`select * from public.reports where id = '${hiddenId}'`);
+assert.equal(seen.student_id, null);
+for (const secret of [s, 'Deneme Öğrenci', '101']) assert.ok(!Object.values(seen).includes(secret));
+await db.exec('reset role');
+for (const values of [`'${c}','X','9','A','101'`, `'${c}',' ','9','A','103'`, `'${c}','X','9','A','10a'`, `'${c}','X','9','A','0103'`])
+  await assert.rejects(db.exec(`insert into private.student_details values (${values})`));
+await db.exec('set role authenticated');
+
+// The account script. Only the secret key may call these.
+const e = '00000000-0000-4000-8000-000000000005';
+const save = (id, counselor, number) => `save_student('${id}','${counselor}','Yeni Kişi','9','C','${number}')`;
+for (const call of ["account_by_email('t')", save(e, c, '103')])
+  await assert.rejects(run(c, call), { code: '42501' });
+await db.exec(`reset role; insert into auth.users values ('${e}','103@x'); set role service_role`);
+assert.deepEqual(await run(c, "account_by_email('103@X')"), { id: e, role: null, ready: false });
+assert.equal(await run(c, "account_by_email('none')"), null);
+await assert.rejects(run(c, save(e, t, '103')), { code: 'P0002' });
+await assert.rejects(run(c, save(d, c, '103')), { code: '42501' });
+await assert.rejects(run(c, save(e, c, '102')), { code: '23505' });
+await run(c, save(e, c, '103'));
+await run(c, save(e, d, '104'));
+assert.deepEqual(await run(c, "account_by_email('103@x')"), { id: e, role: 'student', ready: true });
+await db.exec('set role authenticated');
+assert.equal((await run(e, 'my_details()')).number, '104');
+assert.deepEqual((await lists(d)).map((r) => r.label), ['Yeni Kişi']);
+
 // After a counselor change the former counselor loses access and the open request can be moved.
 await db.exec(`reset role; update private.counselor_assignments set counselor_id = '${d}' where student_id = '${s}';
  set role authenticated;`);
@@ -149,12 +198,14 @@ assert.equal((await items(c)).filter((m) => !m.met_at).length, 1);
 assert.equal((await items(s)).filter((m) => !m.met_at).length, 0);
 await run(s, 'request_meeting()');
 assert.equal((await items(d)).length, 1);
+assert.ok(!JSON.stringify([await items(c), await lists(c)]).includes('Deneme Öğrenci'));
+assert.equal((await items(d))[0].student, 'Deneme Öğrenci');
 assert.deepEqual((await run(d, detail)).reports, []);
 
-for (const table of ['private.meeting_requests', 'private.mood_entries'])
+for (const table of ['private.meeting_requests', 'private.mood_entries', 'private.student_details'])
   await assert.rejects(db.query('select * from ' + table), { code: '42501' });
 await db.exec('set role anon');
-for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail, rate, handled])
+for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail, rate, handled, 'my_details()'])
   await assert.rejects(db.query('select public.' + call), { code: '42501' });
 await db.close();
 console.log('Meeting, mood, student detail, report rating and video access tests passed');

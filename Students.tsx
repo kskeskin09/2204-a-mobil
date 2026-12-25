@@ -4,7 +4,8 @@ import { ActivityIndicator, BackHandler, Pressable, Text, TextInput, View } from
 import { styles } from './Appointments';
 import { dateFormat } from './CounselorInbox';
 import { MoodChart, moodLabel, type MoodEntry } from './Mood';
-import { supportRpc, type Assignment } from './StudentSupport';
+import { findStudents, supportRpc, type Assignment } from './StudentSupport';
+import { studentInfoText, type StudentInfo } from './studentInfo';
 import type { Palette } from './theme';
 import { videoPool } from './videos';
 
@@ -65,8 +66,7 @@ export function Students({ client, colors, onNavigate }: Props & { onNavigate: (
       />
     );
   }
-  const words = search.trim().toLowerCase();
-  const rows = data?.filter((r) => (r.label + ' ' + r.id).toLowerCase().includes(words));
+  const rows = data && findStudents(data, search);
   return (
     <>
       <Header colors={colors} title="Öğrencilerim" busy={busy} onRefresh={load} />
@@ -81,7 +81,7 @@ export function Students({ client, colors, onNavigate }: Props & { onNavigate: (
           onChangeText={setSearch}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="Öğrenci ara"
+          placeholder="Ad, sınıf veya okul no ara"
           accessibilityLabel="Öğrenci ara"
           placeholderTextColor={colors.muted}
           style={[s.card, s.text]}
@@ -92,6 +92,7 @@ export function Students({ client, colors, onNavigate }: Props & { onNavigate: (
       {rows?.map((r) => (
         <Pressable key={r.id} accessibilityRole="button" style={s.card} onPress={() => open(r)}>
           <Text style={s.title}>{r.label}</Text>
+          {r.info && <Text style={s.muted}>{studentInfoText(r.info)}</Text>}
         </Pressable>
       ))}
     </>
@@ -151,7 +152,10 @@ function StudentDetail({
         <Text style={s.link}>‹ Öğrenci listesi</Text>
       </Pressable>
       <Header colors={colors} title="Öğrenci detayı" busy={busy} onRefresh={load} />
-      <Text style={s.title}>{student.label ?? student.id}</Text>
+      <View>
+        <Text style={s.title}>{student.label ?? student.id}</Text>
+        {student.info && <Text style={s.text}>{studentInfoText(student.info)}</Text>}
+      </View>
       {failed && (
         <Text accessibilityRole="alert" style={s.text}>
           Öğrenci bilgileri alınamadı. Yenileyip tekrar dene.
@@ -199,5 +203,21 @@ function StudentDetail({
         </>
       )}
     </>
+  );
+}
+
+/** The student's own card in the settings tab. Hidden until the school has added the details. */
+export function MyDetails({ client, colors }: Props) {
+  const { data } = useRpc<(StudentInfo & { name: string }) | null>(client, 'my_details');
+  const s = styles(colors);
+  if (!data) return null;
+  return (
+    <View style={[s.card, { gap: 4 }]}>
+      <Text accessibilityRole="header" style={s.title}>
+        {data.name}
+      </Text>
+      <Text style={s.text}>{studentInfoText(data)}</Text>
+      <Text style={s.muted}>Bir yanlışlık varsa danışmanına söyleyebilirsin.</Text>
+    </View>
   );
 }

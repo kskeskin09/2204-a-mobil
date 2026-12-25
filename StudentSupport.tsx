@@ -6,8 +6,9 @@ import { ActivityIndicator, Alert, AppState, Pressable, Text, TextInput, View } 
 import { styles } from './Appointments';
 import { dateFormat } from './CounselorInbox';
 import { MoodChart, MoodPicker, moodLabel, type MoodEntry } from './Mood';
+import { studentInfoText, type StudentInfo } from './studentInfo';
 import type { Palette } from './theme';
-import { videoPool, type Video } from './videos';
+import { normalize, videoPool, type Video } from './videos';
 
 export async function supportRpc(client: SupabaseClient, name: string, args?: Record<string, unknown>) {
   const controller = new AbortController();
@@ -230,7 +231,23 @@ export function VideoList({
   );
 }
 
-export type Assignment = { id: string; label: string | null; videos: string[] };
+export type Assignment = {
+  id: string;
+  label: string | null;
+  info?: StudentInfo | null;
+  videos: string[];
+};
+
+/** Turkish order and search over the name, class and school number. */
+export function findStudents(rows: readonly Assignment[], search: string) {
+  const words = normalize(search.trim()).split(/\s+/);
+  return rows
+    .filter((r) => {
+      const content = normalize([r.label, studentInfoText(r.info)].join(' '));
+      return words.every((word) => content.includes(word));
+    })
+    .sort((a, b) => (a.label ?? '').localeCompare(b.label ?? '', 'tr'));
+}
 
 export function Recommendations({
   client,
@@ -281,6 +298,7 @@ export function Recommendations({
   useEffect(() => {
     void update();
   }, []);
+  const found = findStudents(rows, search);
   const person = counselor ? rows.find((r) => r.id === selected) : rows[0];
   const videos = videoPool.filter(
     (v) => person?.videos.includes(v.id) || (!counselor && suggested.includes(v.id)),
@@ -303,7 +321,7 @@ export function Recommendations({
             <>
               <View style={s.card}>
                 <Text style={s.title}>{person.label}</Text>
-                <Text style={s.muted}>{person.id}</Text>
+                {person.info && <Text style={s.muted}>{studentInfoText(person.info)}</Text>}
                 <Pressable
                   accessibilityRole="button"
                   disabled={busy}
@@ -335,26 +353,25 @@ export function Recommendations({
                 value={search}
                 onChangeText={setSearch}
                 autoCapitalize="none"
-                placeholder="E-posta veya hesap kodu ara"
+                placeholder="Ad, sınıf veya okul no ara"
                 accessibilityLabel="Öğrenci ara"
                 placeholderTextColor={colors.muted}
                 style={[s.card, s.text]}
               />
               {!busy && !rows.length && <Text style={s.muted}>Atanmış öğrenci yok.</Text>}
-              {rows
-                .filter((r) => (r.label + ' ' + r.id).toLowerCase().includes(search.trim().toLowerCase()))
-                .map((r) => (
-                  <Pressable
-                    key={r.id}
-                    accessibilityRole="button"
-                    style={s.card}
-                    onPress={() => setSelected(r.id)}
-                  >
-                    <Text style={s.title}>{r.label}</Text>
-                    <Text style={s.muted}>{r.id}</Text>
-                    <Text style={s.text}>{r.videos.length} öneri</Text>
-                  </Pressable>
-                ))}
+              {!!rows.length && !found.length && <Text style={s.muted}>Aramana uyan öğrenci yok.</Text>}
+              {found.map((r) => (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  style={s.card}
+                  onPress={() => setSelected(r.id)}
+                >
+                  <Text style={s.title}>{r.label}</Text>
+                  {r.info && <Text style={s.muted}>{studentInfoText(r.info)}</Text>}
+                  <Text style={s.text}>{r.videos.length} öneri</Text>
+                </Pressable>
+              ))}
             </>
           )}
         </>

@@ -3,9 +3,16 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dateFormat } from './CounselorInbox';
+import { studentInfoText, type StudentInfo } from './studentInfo';
 import type { Palette } from './theme';
 
-type Meeting = { id: string; student: string | null; created_at: string; met_at: string | null };
+type Meeting = {
+  id: string;
+  student: string | null;
+  info?: StudentInfo | null;
+  created_at: string;
+  met_at: string | null;
+};
 type Overview = { assigned: boolean; items: Meeting[] };
 
 export function longDate(day: string) {
@@ -153,6 +160,7 @@ export function Appointments({
           {waiting.map((m) => (
             <View key={m.id} style={s.card}>
               <Text style={s.title}>{m.student}</Text>
+              {m.info && <Text style={s.muted}>{studentInfoText(m.info)}</Text>}
               <Text style={s.text}>Bu öğrenci randevu istiyor.</Text>
               <Text style={s.muted}>{when(m.created_at)}</Text>
               {action('Görüştüm', () => confirm(m), true)}
@@ -183,6 +191,7 @@ export function Appointments({
             <Text style={[s.title, { flex: 1 }]}>{counselor ? m.student : when(m.met_at!)}</Text>
             <Text style={s.badge}>Görüşüldü</Text>
           </View>
+          {counselor && m.info && <Text style={s.muted}>{studentInfoText(m.info)}</Text>}
           {counselor && <Text style={s.muted}>{when(m.met_at!)}</Text>}
         </View>
       ))}
