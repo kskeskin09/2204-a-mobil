@@ -204,7 +204,7 @@ assert.deepEqual((await run(d, detail)).reports, []);
 
 // Deleting a student removes everything that carries the student's id and keeps the rest.
 const erase = (id) => `delete_student_records('${id}')`;
-await assert.rejects(run(c, erase(s)), { code: '42501' });
+for (const call of [erase(s), `student_summary('${s}')`]) await assert.rejects(run(c, call), { code: '42501' });
 await db.exec('reset role');
 const holders = (await db.query(`select n.nspname || '.' || r.relname as name, a.attname as col
  from pg_constraint k join pg_class r on r.oid = k.conrelid join pg_namespace n on n.oid = r.relnamespace
@@ -220,6 +220,9 @@ assert.ok(holders.length >= 9 && (await countFor(s)) > 5);
 const othersBefore = await countFor(t);
 await db.exec('set role service_role');
 await assert.rejects(run(c, erase(c)), { code: '42501' });
+const summary = await run(c, `student_summary('${s}')`);
+assert.deepEqual([summary.name, summary.info, summary.reports, summary.moods], ['Deneme Öğrenci', info, 1, 2]);
+assert.ok(summary.meetings >= 1);
 await run(c, erase(s));
 await run(c, erase(s));
 await db.exec(`reset role; delete from auth.users where id = '${s}'`);

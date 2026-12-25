@@ -54,6 +54,7 @@ test('creates, resumes, updates and resets accounts', async () => {
       const user = users.find((u) => u.email === body.p_email);
       return reply(200, user ? { id: user.id, role: user.role ?? null, ready: !!user.details } : null);
     }
+    if (path.endsWith('/student_summary')) return reply(200, { name: users.find((u) => u.id === body.p_id).email });
     if (path.endsWith('/delete_student_records')) {
       users.find((u) => u.id === body.p_id).cleared = true;
       return reply(204);
@@ -103,9 +104,14 @@ test('creates, resumes, updates and resets accounts', async () => {
     assert.equal(user('101').password, fresh);
     await assert.rejects(resetPassword(api, '999'), /bulunamadı/);
     users.push({ id: 'old', email: 'deneme@x', role: 'student' });
-    for (const login of ['0101', 'deneme@x']) await deleteStudent(api, login);
+    const before = users.length;
+    let shown;
+    assert.equal(await deleteStudent(api, '101', (summary) => { shown = summary; return false; }), false);
+    assert.equal(shown.name, '101@' + studentDomain);
+    assert.ok(users.length === before && !user('101').cleared);
+    for (const login of ['0101', 'deneme@x']) assert.equal(await deleteStudent(api, login, () => true), true);
     assert.deepEqual(users.map((u) => u.id), ['c', 'half']);
-    for (const login of ['101', 'c@x']) await assert.rejects(deleteStudent(api, login), /bulunamadı/);
+    for (const login of ['101', 'c@x']) await assert.rejects(deleteStudent(api, login, () => true), /bulunamadı/);
     assert.ok(seenHeaders.every((h) => !h.authorization));
     await assert.rejects(createApi(url, 'wrong')('/x', {}), /anahtarı/);
   } finally {

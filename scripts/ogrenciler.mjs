@@ -149,11 +149,13 @@ export async function resetPassword(api, number) {
 }
 
 /** Permanent. Safe to run again when it stopped halfway. Reports sent without a name cannot be found or deleted. */
-export async function deleteStudent(api, login) {
+export async function deleteStudent(api, login, confirm) {
   const existing = await account(api, addressOf(login));
   if (existing?.role !== 'student') throw new Error('Bu bilgiyle öğrenci hesabı bulunamadı.');
+  if (!(await confirm(await api('/rest/v1/rpc/student_summary', { p_id: existing.id })))) return false;
   await api('/rest/v1/rpc/delete_student_records', { p_id: existing.id });
   await api('/auth/v1/admin/users/' + existing.id, { should_soft_delete: false }, 'DELETE');
+  return true;
 }
 
 /** A hidden answer is for the key, which is typed each time, never stored and never shown. */
@@ -179,17 +181,16 @@ async function main([command, first, second]) {
   const url = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
   if (!url) throw new Error('.env.local içinde EXPO_PUBLIC_SUPABASE_URL bulunamadı.');
   if (students) console.log(`${students.length} öğrenci okundu.`);
-  if (command === 'sil') {
-    console.log(`${first} hesabı, adıyla gönderdiği mesajlar, duygu kayıtları ve görüşme talepleri kalıcı olarak silinecek.`);
-    if ((await ask('Onaylamak için aynı bilgiyi yeniden yaz: ')).trim() !== first) {
-      console.log('Vazgeçildi, hiçbir şey silinmedi.');
-      return;
-    }
-  }
   const api = createApi(url, await ask('Supabase secret anahtarı (yazarken görünmez): ', true));
   if (command === 'sil') {
-    await deleteStudent(api, first);
-    console.log('Hesap ve kayıtları silindi.');
+    const deleted = await deleteStudent(api, first, async ({ name, info, reports, moods, meetings }) => {
+      console.log(`\n${name}${info ? `, ${info.class}/${info.section}, okul no ${info.number}` : ''}`);
+      console.log(`Hesapla birlikte ${reports} bildirim, ${moods} duygu kaydı ve ${meetings} görüşme talebi silinecek.`);
+      console.log('Bu işlem geri alınamaz.');
+      const answer = await ask('Emin misin? Silmek için EVET yaz: ');
+      return answer.trim().toLocaleUpperCase('tr-TR') === 'EVET';
+    });
+    console.log(deleted ? 'Hesap ve kayıtları silindi.' : 'Vazgeçildi, hiçbir şey silinmedi.');
     return;
   }
   if (command === 'sifre') {
