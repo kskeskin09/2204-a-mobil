@@ -9,7 +9,9 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | Dosya | Sorumluluk |
 | --- | --- |
 | [App.tsx](../App.tsx) | Oturum, profil yönlendirme, tema, menü, öğrenci bildirimi, katalog filtreleri ve izleme işaretleri |
-| [AccountForm.tsx](../AccountForm.tsx) | E-posta ve şifre girişi, şifre güncelleme, taslak varken çıkış onayı |
+| [AccountForm.tsx](../AccountForm.tsx) | Okul numarası veya e-postayla giriş, ilk girişte şifre belirleme, şifre güncelleme, taslak varken çıkış onayı |
+| [studentInfo.ts](../studentInfo.ts) | Sınıf ve okul numarası gösterimi, okul numarasının Auth adresine çevrilmesi |
+| [ogrenciler.mjs](../scripts/ogrenciler.mjs) | Listeden hesap açma, bilgi güncelleme ve şifre sıfırlama. Bilgisayarda secret anahtarla çalışır |
 | [supabaseClient.ts](../supabaseClient.ts) | İstemci yapılandırması, SecureStore oturumu, oturum kilidi |
 | [CounselorInbox.tsx](../CounselorInbox.tsx) | Danışmanın aciliyete göre sıralı onarlı sayfaları, tür ve aciliyet düzeltme, İlgilendim |
 | [reportTypes.ts](../reportTypes.ts) | Olay türleri ve Tosbi'nin her türde ne yapacağı |
@@ -17,7 +19,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | [rate-report](../supabase/functions/rate-report/index.ts) | Bildirim metnini Cloudflare Workers AI'a soran Supabase Edge Function |
 | [Appointments.tsx](../Appointments.tsx) | Görüşme talebi, Görüştüm onayı, geçmiş ve ortak kart stilleri |
 | [Mood.tsx](../Mood.tsx) | Kaydırıcıyla değişen yüz ve duygu grafiği. Yüzün biçimi [moodShape.ts](../moodShape.ts) içindeki sürekli fonksiyonlardan gelir |
-| [Students.tsx](../Students.tsx) | Danışmanın öğrenci listesi ve öğrenci detay sayfası |
+| [Students.tsx](../Students.tsx) | Danışmanın öğrenci listesi, öğrenci detay sayfası ve öğrencinin Ayarlar'daki bilgi kartı |
 | [StudentSupport.tsx](../StudentSupport.tsx) | Günlük ve öneri ekranları, öğrenci seçme ve video atama. Bazı ortak stiller Appointments dosyasından gelir. |
 | [StudentTour.tsx](../StudentTour.tsx) | Öğrencinin ilk girişinde Tosbi'nin anlattığı tanıtım turu ve sonundaki bilgi metinleri ile okudum kutuları. Metinler [infoTexts.ts](../infoTexts.ts), görseller [assets/tosbi](../assets/tosbi) içinde. |
 | [videos.ts](../videos.ts) | Statik YouTube havuzu, sınıflar, konular, Türkçe arama |
@@ -36,7 +38,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | --- | --- |
 | Bellek | Gönderilmemiş bildirim ve yeniden deneme kimliği. Uygulama kapandığında kaybolabilir. |
 | AsyncStorage | Cihazdaki tema tercihi ve hesap başına bilgi metni sürümü ve okuma zamanının yedeği |
-| Auth kullanıcı bilgisi | `student_tour_seen` ve `student_info_read` (metin sürümü, zaman). Kullanıcı değiştirebilir, yetki kararında veya kesin kanıt olarak kullanma. |
+| Auth kullanıcı bilgisi | `temporary_password` (ilk girişte şifre değiştirme), `student_tour_seen` ve `student_info_read` (metin sürümü, zaman). Kullanıcı değiştirebilir, yetki kararında veya kesin kanıt olarak kullanma. |
 | SecureStore | Auth oturumu ve hesap başına izleme işaretleri. İzleme bilgisi diğer cihazlara eşitlenmez. |
 | Supabase | Profiller, atamalar, bildirimler, randevular ve duygu kayıtları. Günlük notu uygulama rollerinde öğrenciyle sınırlıdır. Paylaşılan duygu seçimini güncel danışman da okur. Bu, veritabanı yöneticilerinden gizleyen uçtan uca şifreleme anlamına gelmez. |
 
@@ -46,6 +48,7 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | --- | --- |
 | `public.account_profiles` | Auth kullanıcı kimliği ve rol. Kullanıcı kendi profilini okur. |
 | `private.counselor_assignments` | Öğrenci başına tek danışman. Danışman değişikliği eski bildirimleri taşımaz. |
+| `private.student_details` | Ad soyad, sınıf, şube ve okul numarası. Öğrenci `my_details()` ile kendisininkini, güncel danışman `assigned_videos()` ve `meeting_overview()` ile öğrencilerininkini görür. |
 | `public.reports` | Öğrenci `submit_report(p_message, p_hide_name, p_report_id)` ile gönderir. Danışman yalnızca kendisine yönlendirilen kayıtları RLS üzerinden okur. |
 | `private.meeting_requests` | `meeting_overview()`, `request_meeting()`, `complete_meeting(p_id)`. Öğrenci başına tek açık talep. |
 | `private.appointments` | Önceki gün ve ders seçmeli sürümün kaydı. Uygulama artık okumaz ve yazmaz. |
@@ -53,6 +56,8 @@ Expo SDK 54, React Native 0.81, React 19, TypeScript ve Supabase kullanılır. B
 | `private.video_assignments` | `assigned_videos()` ile yetkili liste, `set_video_assignment(p_student, p_video, p_enabled)` ile ekleme ve kaldırma. Öğrenci ve danışman güncel atamayla eşleşmeli. |
 
 **Bildirim** — 1–2000 karakter, salt boşluk kabul edilmez. Değişmeden yeniden gönderilen taslak aynı UUID'yi kullanır. Yeni kimlik oluşursa tekilleştirme garantisi o denemeye taşınmaz. Gizli gönderimde `student_id` boş kalır.
+
+**Öğrenci girişi** — Supabase Auth e-posta ister. Uygulama okul numarasını `numara@ogrenci.okulda-ben.invalid` adresine çevirir. Bu adrese posta gitmez. Şifreyi Supabase Auth hash olarak saklar, uygulama tablolarına şifre yazılmaz. `account_by_email` ve `save_student` yalnızca secret anahtarla çağrılır.
 
 **Değerlendirme** — Gönderimden sonra uygulama `rate-report` fonksiyonuna yalnızca bildirim kimliğini verir. Fonksiyon metni adsız olarak Cloudflare'e sorar, `save_ai_rating` ile yalnızca boş alanları doldurur. Danışman `rate_report` ile değiştirir, `set_report_handled` ile kapatır. `priority` sütunu sırayı belirler. Açık intihar ve kendine zarar verme ifadeleri yapay zekâ yanıt vermese de acil sayılır. Bu ifade listesi her durumu yakalamaz.
 

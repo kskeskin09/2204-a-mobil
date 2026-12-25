@@ -8,3 +8,6 @@ dist/
 *.jks
 *.keystore
 .env*
+
+# Student lists and temporary passwords
+ogrenciler/

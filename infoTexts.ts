@@ -3,7 +3,7 @@
  * real students use the app. Keep them true to supabase/migrations and to what is sent to the AI.
  * Change the version when a text changes, so that every student is shown the new one.
  */
-export const infoVersion = '2026-12-22';
+export const infoVersion = '2026-12-25';
 
 export type InfoText = {
   id: string;
@@ -24,11 +24,11 @@ export const infoTexts: readonly InfoText[] = [
       },
       {
         heading: 'Neleri kaydediyoruz?',
-        body: 'Okul e-postanı, danışmanına yazdığın mesajları, duygu kayıtlarını ve notlarını, randevu isteklerini ve danışmanının sana önerdiği videoları. Bunları sen uygulamayı kullandıkça elektronik olarak alırız.',
+        body: 'Adını soyadını, sınıfını, şubeni, okul numaranı, danışmanına yazdığın mesajları, duygu kayıtlarını ve notlarını, randevu isteklerini, danışmanının sana önerdiği videoları ve bu metinleri ne zaman okuduğunu. Şifreni kimsenin okuyamayacağı biçimde saklarız. Adını, sınıfını, şubeni ve numaranı okul ekler. Diğerlerini sen uygulamayı kullandıkça elektronik olarak alırız.',
       },
       {
         heading: 'Neden?',
-        body: 'Danışmanın sana destek olabilsin ve acil mesajları önce görebilsin diye.',
+        body: 'Hesabına girebilesin, danışmanın seni tanıyıp sana destek olabilsin ve acil mesajları önce görebilsin diye.',
       },
       { heading: 'Hukuki sebep', body: '[Okul tarafından yazılacak]' },
       {
@@ -49,11 +49,11 @@ export const infoTexts: readonly InfoText[] = [
     sections: [
       {
         heading: 'Psikolojik danışmanın',
-        body: 'Ona yazdığın mesajları, randevu isteklerini ve duygu kayıtlarını görür.',
+        body: 'Adını, sınıfını, şubeni ve okul numaranı, ona yazdığın mesajları, randevu isteklerini ve duygu kayıtlarını görür.',
       },
       {
         heading: 'Adını gizlersen',
-        body: 'Danışmanın mesajın kimden geldiğini görmez. Yine de yazdıkların seni belli edebilir.',
+        body: 'Danışmanın o mesajda adını, sınıfını, şubeni ve okul numaranı görmez. Yine de yazdıkların seni belli edebilir.',
       },
       {
         heading: 'Diğer kişiler',
@@ -72,7 +72,7 @@ export const infoTexts: readonly InfoText[] = [
     sections: [
       {
         heading: 'Neyi okur?',
-        body: 'Yalnızca danışmanına yazdığın mesajın metnini. Adın, e-postan ve hesap kodun gönderilmez. Duygu kayıtların, notların ve randevu isteklerin de gönderilmez.',
+        body: 'Yalnızca danışmanına yazdığın mesajın metnini. Adın, sınıfın, şuben, okul numaran ve hesap kodun gönderilmez. Duygu kayıtların, notların ve randevu isteklerin de gönderilmez.',
       },
       {
         heading: 'Ne için?',

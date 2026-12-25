@@ -60,7 +60,7 @@ export const videoPool: readonly Video[] = [
   },
 ];
 
-function normalize(value: string) {
+export function normalize(value: string) {
   return value.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
 }
 

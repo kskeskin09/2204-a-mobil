@@ -17,7 +17,7 @@
 
 | Kontrol | Beklenen sonuç |
 | --- | --- |
-| A gizli, B kimlikli örnek mesaj yollar. | C iki mesajı görür. Yalnızca B'nin hesap kodu görünür. D ve idareci bu mesajlara erişemez. |
+| A gizli, B kimlikli örnek mesaj yollar. | C iki mesajı görür. Yalnızca B'nin adı, sınıfı, şubesi ve okul numarası görünür. D ve idareci bu mesajlara erişemez. |
 | A aynı mesajı bağlantı kesintisinden sonra değiştirmeden tekrar gönderir. | C tek kayıt görür. Taslak varken çıkış onay ister. |
 | A ve B Randevu istiyorum der. | C iki talebi görür, D görmez. A'nın düğmesi yerine iletildi bilgisi gelir. |
 | C, A için Görüştüm der, önce Hayır sonra Evet seçer. | Hayır hiçbir şeyi değiştirmez. Evet talebi iki tarafta da geçmişe taşır. A yeniden isteyebilir. |
@@ -29,6 +29,7 @@
 | A ilk kez girer, turu bitirir, çıkıp başka bir cihazda yeniden girer. | Tosbi yalnızca ilk girişte çıkar. Ayarlar'daki Tanıtımı yeniden izle turu tekrar açar. Danışman ve idareci turu görmez. |
 | A sınav kaygısı, zorbalık ve istismar içeren üç uydurma bildirim gönderir. | Tosbi sırasıyla video önerir, danışmana yönlendirir, 112 ve Alo 183'ü gösterir. C'de en acil olan en üsttedir. |
 | C aciliyeti değiştirir ve İlgilendim der. | Sıra yenilemeyle değişir, ilgilenilen bildirim en alta iner. |
+| Yeni öğrenci okul numarası ve geçici şifreyle girer. | Önce kendi şifresini belirler, sonra Tosbi turu açılır. Ayarlar'da kendi bilgilerini görür. Danışman e-postasıyla girer. |
 | Küçük ekran, büyük yazı, koyu tema, klavye ve hızlı sekme geçişlerini dene. | Alanlar erişilebilir, vurgu simge ve etiketi birlikte kapsar, Katalog tekrar Öneriler ile açılır. |
 
 ## Teknik takip önerileri

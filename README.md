@@ -18,14 +18,14 @@
 
 ## Uygulamada neler var?
 
-- İlk açılışta e-posta ve şifre ile giriş yapılır. Hesap türü Supabase’den okunur ve uygulama ilgili ekranı açar.
+- Giriş ekranındaki tek alana okul numarası veya e-posta yazılır. Listeden açılan öğrenci hesapları okul numarasıyla, danışman hesabı e-postayla girer. Geçici şifreyle giren öğrenci önce kendi şifresini belirler. Hesap türü Supabase’den okunur ve uygulama ilgili ekranı açar.
 - **Bildirim** sekmesinde öğrenci metin yazar, **Adımı gizle** seçeneğini açabilir ve bildirimini gönderir. Gönderilmemiş metin yalnızca uygulama oturumu sırasında bellekte tutulur.
 - **Katalog** açıldığında soldaki **Öneriler** seçilidir. Öğrenci burada yalnızca danışmanının kendisine atadığı videoları görür. Danışman kendi öğrencilerine video atayabilir veya atamayı kaldırabilir. **Hepsi** tüm videoları gösterir ve sınıf, başlık, konu veya konuşmacıya göre filtrelenebilir.
 - Videolar YouTube’da açılır. Karttaki **İzledim** seçeneği iki listede de aynı onay simgesini gösterir. Tekrar dokununca işaret kalkar. İzleme bilgisi cihazdaki SecureStore içinde hesaba özel saklanır. YouTube bağlantısını açmak tek başına izleme sayılmaz.
 - Öğrenci hesabı ilk kez girdiğinde maskot **Tosbi** sekmeleri ve gizliliği anlatan kısa bir tur açar. Tur, dokununca açılan bilgi metinleriyle biter. İki “okudum, anladım” kutusu işaretlenmeden uygulama başlamaz. Tur **Ayarlar → Tanıtımı yeniden izle** ile tekrar açılır.
 - **Ayarlar** sekmesinde Sistem, Açık ve Koyu tema seçilebilir. Supabase bağlıyken öğrenci eski şifresini doğrulayarak yeni şifre belirleyebilir ve oturumunu kapatabilir.
 
-- Danışman gelen kutusunda kendisine yönlendirilen bildirimleri en acilden başlayarak onarlı sayfalarda görebilir. İsterse en yeniye göre sıralar veya türe göre süzer. Aciliyeti ve türü değiştirebilir, **İlgilendim** dediği bildirim en alta iner. Yenile ilk sayfaya döner. Satıra dokununca mesaj ve varsa öğrenci hesap kodu açılır. Hesap kodu Supabase kullanıcı kimliğidir. İdareciye gelen kutusu açılmaz.
+- Danışman gelen kutusunda kendisine yönlendirilen bildirimleri en acilden başlayarak onarlı sayfalarda görebilir. İsterse en yeniye göre sıralar veya türe göre süzer. Aciliyeti ve türü değiştirebilir, **İlgilendim** dediği bildirim en alta iner. Yenile ilk sayfaya döner. Satıra dokununca mesaj ve öğrenci adını gizlemediyse adı, sınıfı, şubesi ve okul numarası açılır. İdareciye gelen kutusu açılmaz.
 - Taslak varken çıkış onay ister. Gönderim doğrulanamazsa metni ve gizlilik seçimini değiştirmeden tekrar denemek aynı bildirim kimliğini kullanır. Taslak ve kimlik uygulama kapanınca kaybolur.
 
 ## Geliştirme
@@ -36,7 +36,7 @@ Node.js 22.13 veya üstü ile:
 npm ci
 npm start
 npm run typecheck
-node --experimental-strip-types --test videos.test.mjs supabase/functions/rate-report/test.mjs
+node --experimental-strip-types --test videos.test.mjs scripts/ogrenciler.test.mjs supabase/functions/rate-report/test.mjs
 ```
 
 Expo SDK 54 ile uyumlu bir geliştirme ortamı gerekir. Android için `npx expo run:android`, macOS üzerinde iOS için `npx expo run:ios` kullanılabilir.
@@ -49,11 +49,11 @@ Video havuzu `videos.ts` içindedir. Yeni video eklerken veritabanındaki video 
 
 ## Randevu ve günlük
 
-- **Randevularım** sekmesinde öğrenci **Randevu istiyorum** düğmesine basar. Gün veya ders seçilmez. Aynı anda bir açık talep olabilir. Danışman talebi öğrencinin okul e-postasıyla görür ve yüz yüze görüşür.
+- **Randevularım** sekmesinde öğrenci **Randevu istiyorum** düğmesine basar. Gün veya ders seçilmez. Aynı anda bir açık talep olabilir. Danışman talebi öğrencinin adı, sınıfı ve okul numarasıyla görür ve yüz yüze görüşür.
 - Danışman **Görüştüm** düğmesine basıp onaylayınca talep iki tarafta da **Görüşüldü** etiketiyle geçmişe geçer. Öğrenci yeni talep açabilir. Randevu ekranı 20 saniyede, diğer sekmeler 60 saniyede bir ve uygulama ön plana geldiğinde yenilenir. Telefonun sistem bildirimleri kullanılmaz.
 - **Bildirim → Duygu günlüğüm** bölümünde öğrenci duygusunu yüzlü bir kaydırıcıyla seçip saatte bir gönderebilir. Süre dolana kadar düğmede yalnızca **Gönderildi** yazar, arayüzde bu sınır veya geri sayım açıklanmaz. Kayıtlar tek tek silinebilir.
 - Seçilen duyguyu öğrencinin danışmanı da görür. Günlük notu şimdilik danışmana gösterilmez. Bu özellikten önceki kayıtlar yalnızca öğrenciye görünür.
-- **Öğrenciler** sekmesi yalnızca danışmandadır. Her öğrencinin detay sayfasında duygu grafiği, adıyla gönderdiği bildirimler, görüşme talepleri ve önerilen videolar bulunur. Adı gizli bildirimler bu sayfada yer almaz, sayıları da gösterilmez.
+- **Öğrenciler** sekmesi yalnızca danışmandadır. Liste ad, sınıf veya okul numarasıyla aranır. Her öğrencinin detay sayfasında duygu grafiği, adıyla gönderdiği bildirimler, görüşme talepleri ve önerilen videolar bulunur. Adı gizli bildirimler bu sayfada yer almaz, sayıları da gösterilmez.
 
 ## Yerel veritabanı testi
 
@@ -69,7 +69,7 @@ node dist/sqltest/test.mjs
 
 1. Bir Supabase projesi aç ve `supabase/migrations` klasöründeki SQL dosyalarını sırasıyla uygula.
 2. Supabase Auth ayarlarında e-posta ve şifre girişini aç. Hesapları panelden oluşturacaksan genel kayıt olmayı kapat. Şifre değişiminde mevcut şifreyi zorunlu kılan ayarı etkinleştir.
-3. Hesapları Auth panelinden oluştur. Her hesabın Auth kimliğini ve türünü `public.account_profiles` tablosuna ekle. Desteklenen türler `student`, `administrator` ve `counselor`. `private.counselor_assignments` tablosunda her öğrenci için bir danışman tanımla.
+3. Danışman hesabını Auth panelinden e-postasıyla oluştur. Auth kimliğini ve `counselor` türünü `public.account_profiles` tablosuna ekle. Öğrencileri [liste aracıyla](docs/ISLETIM.md) ekle. Araç hesabı, türü, danışman atamasını ve öğrenci bilgilerini birlikte kaydeder.
 4. Yerel geliştirme için `.env.local` dosyasını oluştur ve şu değerleri doldur. GitHub Actions derlemeleri için aynı iki adı depo değişkenlerine ekle.
 
 ```dotenv

@@ -30,7 +30,7 @@ import { palettes, type Palette, type ThemePreference } from './theme';
 import { useKeyboardScroll, type KeyboardScrollTarget } from './useKeyboardScroll';
 import * as SecureStore from 'expo-secure-store';
 import { Journal, Recommendations, VideoList, supportRpc } from './StudentSupport';
-import { Students } from './Students';
+import { MyDetails, Students } from './Students';
 import { Appointments, useAppointments } from './Appointments';
 import { StudentTour, useStudentTour } from './StudentTour';
 import { TosbiHelp, askTosbi, type Help } from './TosbiHelp';
@@ -92,6 +92,16 @@ export default function App() {
       void client.auth.stopAutoRefresh();
     };
   }, []);
+
+  if (supabase && session?.user.user_metadata.temporary_password === true) {
+    return (
+      <EntryScreen appearance={appearance} title="Okulda Ben" subtitle="Öğrenci destek alanı">
+        {(target) => (
+          <AccountForm client={supabase} colors={colors} mode="first" onKeyboardTarget={target} />
+        )}
+      </EntryScreen>
+    );
+  }
 
   if (supabase && session) {
     return (
@@ -709,8 +719,8 @@ function SchoolApp({
                         </View>
                         <Text accessibilityLiveRegion="polite" style={styles.caption}>
                           {hideName
-                            ? 'Hesap kodun bildirime eklenmez. Metne seni tanıtabilecek bilgiler yazma.'
-                            : 'Danışmanın mesajınla birlikte öğrenci hesap kodunu da görür.'}
+                            ? 'Danışmanın adını, sınıfını, şubeni ve okul numaranı görmez. Metne seni tanıtabilecek bilgiler yazma.'
+                            : 'Danışmanın mesajınla birlikte adını, sınıfını, şubeni ve okul numaranı da görür.'}
                         </Text>
                         <Pressable
                           accessibilityRole="button"
@@ -862,6 +872,7 @@ function SchoolApp({
               )}
               {tab === 'settings' && (
                 <View style={styles.section}>
+                  {!counselor && <MyDetails client={client} colors={colors} />}
                   <Text accessibilityRole="header" style={styles.sectionTitle}>
                     Tema
                   </Text>

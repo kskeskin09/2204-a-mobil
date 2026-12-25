@@ -19,6 +19,30 @@
 
 Günlük ücretsiz hak bitince Cloudflare istekleri reddeder ve bildirimler Değerlendirilmedi kalır. Danışman gelen kutusunu açınca eksikler yeniden denenir.
 
+**Öğrenci bilgileri geçişi** — [20261225000000_student_details.sql](../supabase/migrations/20261225000000_student_details.sql) dosyasını uygula. Eski APK çalışmaya devam eder. Okul numarasıyla giriş yeni APK ile gelir.
+
+### Öğrenci hesapları
+
+Gerçek listeyi GitHub'a, sohbete veya proje dosyalarına koyma. `ogrenciler/` klasörü Git dışındadır.
+
+1. Danışman hesabının Auth'ta bulunduğunu ve `account_profiles` türünün `counselor` olduğunu kontrol et.
+2. Excel'de ilk satırı `ad soyad`, `sınıf`, `şube`, `okul no` olan bir liste hazırla. Proje klasöründe `ogrenciler/liste.csv` olarak CSV biçiminde kaydet.
+3. Supabase'de Settings → API Keys bölümünden secret anahtarı kopyala. Proje klasöründe şu komutu çalıştır, sorunca anahtarı yapıştır.
+
+```sh
+node scripts/ogrenciler.mjs ekle ogrenciler/liste.csv danisman@okul.example
+```
+
+4. Geçici şifreler `ogrenciler/` içinde yeni bir dosyaya yazılır. Her öğrenciye yalnızca kendi şifresini ver, dağıtınca dosyayı sil. Öğrenci ilk girişte kendi şifresini belirler.
+
+Listeyi düzeltip komutu yeniden çalıştırabilirsin. Var olan öğrencilerin bilgisi ve danışmanı güncellenir, şifresi değişmez. Listeden çıkarılan öğrenci silinmez. Okul numarası değişen öğrenci yeni hesap olarak açılır. Birden fazla danışman varsa her birinin listesini ayrı çalıştır. Şifresini unutan öğrenci için:
+
+```sh
+node scripts/ogrenciler.mjs sifre 101
+```
+
+Supabase aynı internet bağlantısından gelen girişleri varsayılan olarak 5 dakikada 150, aynı anda 30 istekle [sınırlar](https://supabase.com/docs/guides/auth/rate-limits). Okulun Wi-Fi'ında sınıfları sırayla giriş yaptır.
+
 ### 1. Fonksiyon ve çağrı yetkileri
 
 ```sql
@@ -35,7 +59,8 @@ with expected(signature) as (
     ('public.assigned_videos()'),
     ('public.set_video_assignment(uuid,text,boolean)'),
     ('public.rate_report(uuid,text,integer)'),
-    ('public.set_report_handled(uuid,boolean)')
+    ('public.set_report_handled(uuid,boolean)'),
+    ('public.my_details()')
 ), resolved as (
   select signature, to_regprocedure(signature) as fn from expected
 )
@@ -45,7 +70,7 @@ select signature, fn is not null as mevcut,
 from resolved order by signature;
 ```
 
-On iki satırın her birinde sırasıyla `true`, `true`, `false` beklenir. Bu kontrol çağırma iznini ölçer. Hesapların birbirinin kayıtlarına erişemediğini ayrıca test et.
+On üç satırın her birinde sırasıyla `true`, `true`, `false` beklenir. Bu kontrol çağırma iznini ölçer. Hesapların birbirinin kayıtlarına erişemediğini ayrıca test et.
 
 ### 2. Eksik roller ve atamalar
 

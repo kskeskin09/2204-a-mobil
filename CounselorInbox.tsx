@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { reportTypes } from './reportTypes';
+import type { Assignment } from './StudentSupport';
+import { studentInfoText } from './studentInfo';
 import type { Palette } from './theme';
 
 type Report = {
@@ -31,6 +33,7 @@ export function CounselorInbox({ client, colors, userId }: {
   const [rows, setRows] = useState<Report[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
+  const [students, setStudents] = useState<Assignment[]>([]);
   const [saving, setSaving] = useState(false);
   const [active, setActive] = useState(AppState.currentState === 'active');
   const attempted = useRef(new Set<string>());
@@ -93,6 +96,15 @@ export function CounselorInbox({ client, colors, userId }: {
     return () => { disposed = true; clearTimeout(timeout); controller.abort(); };
   }, [active, client, userId, page, revision, newest, type]);
 
+  // Names come separately, so the inbox still opens when they cannot be loaded.
+  useEffect(() => {
+    if (!active) return;
+    let disposed = false;
+    void client.rpc('assigned_videos').then(({ data }) => { if (!disposed && data) setStudents(data); },
+      () => undefined);
+    return () => { disposed = true; };
+  }, [active, client, revision]);
+
   async function change(row: Report, name: string, args: Record<string, unknown>, next: Partial<Report>) {
     if (saving) return;
     setSaving(true);
@@ -154,6 +166,8 @@ export function CounselorInbox({ client, colors, userId }: {
       {status === 'ready' && !rows.length && <Text style={styles.body}>Gösterilecek bildirim yok.</Text>}
       {active && rows.slice(0, pageSize).map(row => {
         const open = expanded === row.id;
+        // A report sent without a name has no student_id, so nothing about the sender can be shown.
+        const student = row.student_id ? students.find(r => r.id === row.student_id) : undefined;
         const risk = row.risk_level;
         const urgent = !!risk && risk >= 4 && !row.handled_at;
         return (
@@ -169,7 +183,7 @@ export function CounselorInbox({ client, colors, userId }: {
                   {row.category ? reportTypes[row.category]?.label ?? 'Diğer' : 'Değerlendirilmedi'}
                 </Text>
                 <Text style={styles.date}>
-                  {dateFormat.format(new Date(row.created_at))} · {row.student_id ? 'Kimlik paylaşıldı' : 'Kimlik gizli'}
+                  {dateFormat.format(new Date(row.created_at))} · {row.student_id ? student?.label ?? 'Kimlik paylaşıldı' : 'Kimlik gizli'}
                 </Text>
                 {!!row.handled_at && <Text style={styles.date}>İlgilenildi</Text>}
               </View>
@@ -177,7 +191,11 @@ export function CounselorInbox({ client, colors, userId }: {
             </Pressable>
             {open && <>
               <Text style={styles.body}>{row.message}</Text>
-              {row.student_id && <Text style={styles.date}>Öğrenci hesap kodu · {row.student_id}</Text>}
+              {row.student_id && <View>
+                <Text style={styles.date}>Gönderen</Text>
+                <Text style={styles.body}>{student?.label ?? 'Öğrenci bilgisi görüntülenemiyor'}</Text>
+                {student?.info && <Text style={styles.date}>{studentInfoText(student.info)}</Text>}
+              </View>}
               <View style={styles.rating}>
                 <Text style={styles.date}>
                   {row.ai_rated ? 'Aciliyet · Yapay zekâ önerisi, değiştirebilirsin' : 'Aciliyet'}
