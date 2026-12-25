@@ -22,6 +22,7 @@
 - **Bildirim** sekmesinde öğrenci metin yazar, **Adımı gizle** seçeneğini açabilir ve bildirimini gönderir. Gönderilmemiş metin yalnızca uygulama oturumu sırasında bellekte tutulur.
 - **Katalog** açıldığında soldaki **Öneriler** seçilidir. Öğrenci burada yalnızca danışmanının kendisine atadığı videoları görür. Danışman kendi öğrencilerine video atayabilir veya atamayı kaldırabilir. **Hepsi** tüm videoları gösterir ve sınıf, başlık, konu veya konuşmacıya göre filtrelenebilir.
 - Videolar YouTube’da açılır. Karttaki **İzledim** seçeneği iki listede de aynı onay simgesini gösterir. Tekrar dokununca işaret kalkar. İzleme bilgisi cihazdaki SecureStore içinde hesaba özel saklanır. YouTube bağlantısını açmak tek başına izleme sayılmaz.
+- Öğrenci hesabı ilk kez girdiğinde maskot **Tosbi** sekmeleri ve gizliliği anlatan kısa bir tur açar. Tur, dokununca açılan bilgi metinleriyle biter. İki “okudum, anladım” kutusu işaretlenmeden uygulama başlamaz. Tur **Ayarlar → Tanıtımı yeniden izle** ile tekrar açılır.
 - **Ayarlar** sekmesinde Sistem, Açık ve Koyu tema seçilebilir. Supabase bağlıyken öğrenci eski şifresini doğrulayarak yeni şifre belirleyebilir ve oturumunu kapatabilir.
 
 - Danışman gelen kutusunda kendisine yönlendirilen bildirimleri en yeniden başlayarak onarlı sayfalarda görebilir. Yenile ilk sayfaya döner. Satıra dokununca mesaj ve varsa öğrenci hesap kodu açılır. Hesap kodu Supabase kullanıcı kimliğidir. İdareciye gelen kutusu açılmaz.

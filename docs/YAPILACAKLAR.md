@@ -10,6 +10,9 @@
 - [ ] **Cihazda test.** Test ortamında iki öğrenci (A, B), ortak danışman (C), farklı danışman (D) ve bir idareci kullan. Aşağıdaki akışları gerçek öğrenci verisi olmadan tamamla.
 - [ ] **Gerçek kullanıma geçmeden önce.** Okulla veri saklama ve silme sürelerini, kimlerin erişeceğini, danışman değişimini ve acil durumlarda izlenecek yolu netleştir. Günlük geçmişinin silinmesi ve hesap kapatma davranışını karara bağla.
 
+- [ ] **KVKK metinleri.** [infoTexts.ts](../infoTexts.ts) taslaktır. Okul köşeli parantezli yerleri doldurup metni onaylasın: veri sorumlusu ve iletişim, hukuki sebep, saklama süresi, Supabase sunucu ülkesi. Metin değişince `infoVersion` değerini de değiştir.
+- [ ] **Veli izni.** Öğrencinin işareti veli izni veya açık rıza değildir. Okul gereken izinleri uygulama dışında alsın.
+
 ## Cihazda kabul senaryoları
 
 | Kontrol | Beklenen sonuç |
@@ -22,6 +25,8 @@
 | C, A'nın detay sayfasını açar. | Yalnızca A'nın adıyla gönderdikleri görünür. A'nın gizli mesajına dair bir iz yoktur. |
 | C yalnız A'ya video atar, ardından kaldırır. | A'nın Öneriler listesi yenilemeyle değişir. B'nin listesi etkilenmez. Hepsi genel havuzu korur. |
 | A İzledim işaretler, hesap değiştirir ve geri döner. | İşaret A'nın iki listesinde kalır, B'ye taşınmaz. YouTube'u açmak işaret koymaz. |
+| Turu eski sürümde görmüş öğrenci yeni sürüme geçer. | Yalnızca bilgi metinleri adımı çıkar. İki kutu işaretlenmeden uygulama açılmaz. |
+| A ilk kez girer, turu bitirir, çıkıp başka bir cihazda yeniden girer. | Tosbi yalnızca ilk girişte çıkar. Ayarlar'daki Tanıtımı yeniden izle turu tekrar açar. Danışman ve idareci turu görmez. |
 | Küçük ekran, büyük yazı, koyu tema, klavye ve hızlı sekme geçişlerini dene. | Alanlar erişilebilir, vurgu simge ve etiketi birlikte kapsar, Katalog tekrar Öneriler ile açılır. |
 
 ## Teknik takip önerileri
