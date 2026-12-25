@@ -1,5 +1,6 @@
 /**
- * Information texts for students. The school should check them before real students use the app. Keep them true to supabase/migrations and to what is sent to the AI.
+ * Information texts for students. The school should check them before real students use the app. Keep
+ * them true to supabase/migrations and to what is sent to the AI.
  * Change the version when a text changes, so that every student is shown the new one.
  */
 export const infoVersion = '2026-12-25.7';
