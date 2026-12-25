@@ -3,7 +3,7 @@
  * real students use the app. Keep them true to supabase/migrations and to what is sent to the AI.
  * Change the version when a text changes, so that every student is shown the new one.
  */
-export const infoVersion = '2026-12-25.5';
+export const infoVersion = '2026-12-25.6';
 
 export type InfoText = {
   id: string;
@@ -30,7 +30,7 @@ export const infoTexts: readonly InfoText[] = [
         heading: 'Neden?',
         body: 'Bu uygulama 2204-A projesi kapsamında geliştirildi. Bilgilerini hesabına girebilesin, danışmanın seni tanıyıp sana destek olabilsin ve acil mesajları önce görebilsin diye kullanırız.',
       },
-      { heading: 'Hukuki sebep', body: 'Senin ve velinin açık rızası. [Taslak, okul onaylayacak]' },
+      { heading: 'İzin', body: 'Bilgilerini senin ve velinin izniyle kullanırız.' },
       {
         heading: 'Başka kime gidiyor?',
         body: "Kayıtların Supabase adlı hizmette saklanır. Sunucu Almanya'dadır. Danışmanına yazdığın mesajın metni, yapay zekâ için ABD'deki Cloudflare şirketine gönderilir.",
