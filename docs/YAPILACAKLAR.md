@@ -8,9 +8,10 @@
 
 - [ ] **Canlı kurulum.** İşletim rehberindeki sorgularda on RPC bulunuyor, oturumlu rol çağırabiliyor, anonim rol çağıramıyor. Eksik veya hatalı öğrenci atama sayısı sıfır. Tablo kontrolü daha önce geçti.
 - [ ] **Cihazda test.** Test ortamında iki öğrenci (A, B), ortak danışman (C), farklı danışman (D) ve bir idareci kullan. Aşağıdaki akışları gerçek öğrenci verisi olmadan tamamla.
-- [ ] **Gerçek kullanıma geçmeden önce.** Okulla veri saklama ve silme sürelerini, kimlerin erişeceğini, danışman değişimini ve acil durumlarda izlenecek yolu netleştir. Günlük geçmişinin silinmesi ve hesap kapatma davranışını karara bağla.
+- [ ] **Gerçek kullanıma geçmeden önce.** Okulla veri saklama ve silme sürelerini, kimlerin erişeceğini, danışman değişimini ve acil durumlarda izlenecek yolu netleştir. Hesap silme kararı 25 Aralık 2026'da verildi: talepten sonra en geç bir hafta, ayrıca proje bitince veya öğrenci okuldan ayrılınca.
 
-- [ ] **KVKK metinleri.** [infoTexts.ts](../infoTexts.ts) taslaktır. Okul köşeli parantezli yerleri doldurup metni onaylasın: veri sorumlusu ve iletişim, hukuki sebep, saklama süresi, Supabase sunucu ülkesi. Metin değişince `infoVersion` değerini de değiştir.
+- [ ] **KVKK metinleri.** [infoTexts.ts](../infoTexts.ts) taslaktır. Okul köşeli parantezli yerleri doldurup metni onaylasın: veri sorumlusu ve iletişim, hukuki sebep (taslağı açık rıza). Metin değişince `infoVersion` değerini de değiştir.
+- [ ] **2204-A izinleri.** [2026-2027 çağrı metninin](https://tubitak.gov.tr/sites/default/files/2026-09/Ek-1b_2204_A_cagri_metni_2026-2027_17.08.2026_onaya_sunulan_v2.pdf) 4.2.7 ve 4.2.8 maddelerindeki MEB araştırma uygulama izni, gönüllü katılım formu ve veli onam formu gereklerini betadan önce danışman öğretmenle netleştir.
 - [ ] **Veli izni.** Öğrencinin işareti veli izni veya açık rıza değildir. Okul gereken izinleri uygulama dışında alsın.
 
 ## Cihazda kabul senaryoları
@@ -30,6 +31,8 @@
 | A sınav kaygısı, zorbalık ve istismar içeren üç uydurma bildirim gönderir. | Tosbi sırasıyla video önerir, danışmana yönlendirir, 112 ve Alo 183'ü gösterir. C'de en acil olan en üsttedir. |
 | C aciliyeti değiştirir ve İlgilendim der. | Sıra yenilemeyle değişir, ilgilenilen bildirim en alta iner. |
 | Yeni öğrenci okul numarası ve geçici şifreyle girer. | Önce kendi şifresini belirler, sonra Tosbi turu açılır. Ayarlar'da kendi bilgilerini görür. Danışman e-postasıyla girer. |
+| A Hesabımı sil der, önce Vazgeç sonra Evet, sil seçer, ardından talebi geri çeker. | Talep yalnızca Evet, sil ile oluşur ve `talepler` listesinde görünür. Geri çekilince listeden çıkar. A bu sürede uygulamayı kullanır. |
+| Uydurma bir deneme öğrencisi `sil` komutuyla silinir. | Öğrenci artık giremez. C'nin listesinde, gelen kutusunda ve randevularında adıyla gönderdikleri kalmaz. Adı gizli bildirim kalır. |
 | Küçük ekran, büyük yazı, koyu tema, klavye ve hızlı sekme geçişlerini dene. | Alanlar erişilebilir, vurgu simge ve etiketi birlikte kapsar, Katalog tekrar Öneriler ile açılır. |
 
 ## Teknik takip önerileri

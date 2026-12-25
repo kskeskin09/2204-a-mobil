@@ -81,7 +81,7 @@ export function AccountForm({
           setNotice(error.code === 'invalid_credentials'
             ? 'Giriş bilgilerin veya şifren hatalı.'
             : error.code === 'over_request_rate_limit'
-            ? 'Şu an çok fazla giriş deneniyor. Birkaç dakika sonra tekrar dene.'
+            ? 'Şu an giriş yapılamıyor. Birkaç dakika sonra tekrar dene.'
             : 'Giriş yapılamadı. Bağlantını ve hesap bilgilerini kontrol edip tekrar dene.');
         }
       } else {
@@ -139,7 +139,7 @@ export function AccountForm({
       <Text accessibilityRole="header" style={styles.title}>{login ? 'Hoş geldin' : mode === 'first' ? 'Kendi şifreni belirle' : 'Şifreni değiştir'}</Text>
       {mode === 'first' && (
         <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
-          Devam etmek için yalnızca senin bildiğin yeni bir şifre seç.
+          Yalnızca senin bileceğin bir şifre seç.
         </Text>
       )}
       {login && (

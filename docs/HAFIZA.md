@@ -65,4 +65,12 @@
 - Tip, katalog, liste aracı ve PGlite testleri uydurma verilerle geçti. Ekranlar sahte istemciyle tarayıcıda denendi. Canlı Supabase'de hesap açma, okul numarasıyla giriş ve gerçek cihaz denenmedi.
 - Sıradaki iş, SQL dosyasını uygulamak, yeni APK'yı kurmak ve KVKK metnindeki boşlukları okulla doldurmak.
 
+## 25 Aralık 2026 • Saklama ve hesap silme
+
+- Proje sahibi saklama süresine karar verdi: hesap açık olduğu sürece saklanır, talepten sonra en geç bir haftada silinir. Proje bitince veya öğrenci okuldan ayrılınca da silinir.
+- 2204-A projesi metinde amaç olarak yazıldı. Hukuki sebebe taslak olarak öğrencinin ve velisinin açık rızası yazıldı, okulun onayı bekleniyor. Onaylanırsa rıza aydınlatma metninden ayrı ve imzalı alınmalı.
+- Öğrenci Ayarlar'dan silme talebi gönderir, uygulama önce “Emin misin?” diye sorar. Hesap silinene kadar vazgeçebilir. Silmeyi proje sahibi komutla yapar.
+- Proje sahibi arayüz yazılarının kısa olmasını, düğmelerin ve teknik ayrıntıların açıklanmamasını istedi.
+- Silme aracı PGlite ve sahte sunucuyla denendi. Canlı Supabase'de denenmedi. Proje bitişinde silme otomatik değildir, komut elle çalıştırılır.
+
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.

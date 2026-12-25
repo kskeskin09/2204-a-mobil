@@ -198,7 +198,7 @@ export function CounselorInbox({ client, colors, userId }: {
               </View>}
               <View style={styles.rating}>
                 <Text style={styles.date}>
-                  {row.ai_rated ? 'Aciliyet · Yapay zekâ önerisi, değiştirebilirsin' : 'Aciliyet'}
+                  {row.ai_rated ? 'Aciliyet · Yapay zekâ önerisi' : 'Aciliyet'}
                 </Text>
                 <View style={styles.chips}>
                   {[1, 2, 3, 4, 5].map(value => (

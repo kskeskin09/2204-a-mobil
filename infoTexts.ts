@@ -3,7 +3,7 @@
  * real students use the app. Keep them true to supabase/migrations and to what is sent to the AI.
  * Change the version when a text changes, so that every student is shown the new one.
  */
-export const infoVersion = '2026-12-25';
+export const infoVersion = '2026-12-25.5';
 
 export type InfoText = {
   id: string;
@@ -28,14 +28,17 @@ export const infoTexts: readonly InfoText[] = [
       },
       {
         heading: 'Neden?',
-        body: 'Hesabına girebilesin, danışmanın seni tanıyıp sana destek olabilsin ve acil mesajları önce görebilsin diye.',
+        body: 'Bu uygulama 2204-A projesi kapsamında geliştirildi. Bilgilerini hesabına girebilesin, danışmanın seni tanıyıp sana destek olabilsin ve acil mesajları önce görebilsin diye kullanırız.',
       },
-      { heading: 'Hukuki sebep', body: '[Okul tarafından yazılacak]' },
+      { heading: 'Hukuki sebep', body: 'Senin ve velinin açık rızası. [Taslak, okul onaylayacak]' },
       {
         heading: 'Başka kime gidiyor?',
-        body: "Kayıtların Supabase adlı hizmette saklanır. Sunucunun bulunduğu ülke: [yazılacak]. Danışmanına yazdığın mesajın metni, yapay zekâ için ABD'deki Cloudflare şirketine gönderilir.",
+        body: "Kayıtların Supabase adlı hizmette saklanır. Sunucu Almanya'dadır. Danışmanına yazdığın mesajın metni, yapay zekâ için ABD'deki Cloudflare şirketine gönderilir.",
       },
-      { heading: 'Ne kadar saklanıyor?', body: '[Okul tarafından yazılacak]' },
+      {
+        heading: 'Ne kadar saklanıyor?',
+        body: "Hesabın açık olduğu sürece. Silinmesini Ayarlar'dan isteyebilirsin. Hesabını ve adınla gönderdiğin kayıtları en geç bir hafta içinde sileriz. Proje bittiğinde veya okuldan ayrıldığında da hesabın silinir. Adını gizleyerek gönderdiğin mesajların kime ait olduğunu bilmediğimiz için onları bulup silemeyiz.",
+      },
       {
         heading: 'Hakların',
         body: "Hangi verilerinin tutulduğunu ve kime aktarıldığını sorabilir, yanlışsa düzeltilmesini, şartları varsa silinmesini isteyebilirsin. Yalnızca otomatik değerlendirmeyle aleyhine çıkan bir sonuca itiraz edebilir, zarar görürsen giderilmesini isteyebilirsin. Bu haklar Kişisel Verilerin Korunması Kanunu'nun 11. maddesinde yazar. Velin de senin adına başvurabilir.",
@@ -53,7 +56,7 @@ export const infoTexts: readonly InfoText[] = [
       },
       {
         heading: 'Adını gizlersen',
-        body: 'Danışmanın o mesajda adını, sınıfını, şubeni ve okul numaranı görmez. Yine de yazdıkların seni belli edebilir.',
+        body: 'Danışmanın mesajın kimden geldiğini görmez. Yine de yazdıkların seni belli edebilir.',
       },
       {
         heading: 'Diğer kişiler',
@@ -72,7 +75,7 @@ export const infoTexts: readonly InfoText[] = [
     sections: [
       {
         heading: 'Neyi okur?',
-        body: 'Yalnızca danışmanına yazdığın mesajın metnini. Adın, sınıfın, şuben, okul numaran ve hesap kodun gönderilmez. Duygu kayıtların, notların ve randevu isteklerin de gönderilmez.',
+        body: 'Yalnızca danışmanına yazdığın mesajın metnini. Adın, diğer bilgilerin, duygu kayıtların, notların ve randevu isteklerin gönderilmez.',
       },
       {
         heading: 'Ne için?',

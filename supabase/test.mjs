@@ -202,10 +202,54 @@ assert.ok(!JSON.stringify([await items(c), await lists(c)]).includes('Deneme Ö�
 assert.equal((await items(d))[0].student, 'Deneme Öğrenci');
 assert.deepEqual((await run(d, detail)).reports, []);
 
-for (const table of ['private.meeting_requests', 'private.mood_entries', 'private.student_details'])
+// Deleting a student removes everything that carries the student's id and keeps the rest.
+// The request only marks the account and can be withdrawn.
+await db.exec('reset role');
+await apply([files.find((f) => f.includes('delete_student'))]);
+await db.exec('set role authenticated');
+const requests = 'open_deletion_requests()';
+assert.equal(await run(s, 'deletion_request()'), false);
+for (const wanted of [true, true, false, true]) assert.equal(await run(s, `deletion_request(${wanted})`), wanted);
+assert.equal(await run(s, 'deletion_request()'), true);
+assert.equal(await run(t, 'deletion_request()'), false);
+await assert.rejects(run(c, 'deletion_request(true)'), { code: '42501' });
+await assert.rejects(run(c, requests), { code: '42501' });
+assert.ok((await items(s)).length > 0);
+await db.exec('set role service_role');
+assert.deepEqual((await run(c, requests)).map((r) => [r.name, r.info.number]), [['Deneme Öğrenci', '101']]);
+await db.exec('set role authenticated');
+const erase = (id) => `delete_student_records('${id}')`;
+for (const call of [erase(s), `student_summary('${s}')`]) await assert.rejects(run(c, call), { code: '42501' });
+await db.exec('reset role');
+const holders = (await db.query(`select n.nspname || '.' || r.relname as name, a.attname as col
+ from pg_constraint k join pg_class r on r.oid = k.conrelid join pg_namespace n on n.oid = r.relnamespace
+ join pg_attribute a on a.attrelid = r.oid and a.attnum = k.conkey[1]
+ where k.contype = 'f' and k.confrelid = 'auth.users'::regclass`)).rows;
+const countFor = async (id) => {
+  let total = 0;
+  for (const h of holders)
+    total += (await db.query(`select count(*)::int as n from ${h.name} where ${h.col} = '${id}'`)).rows[0].n;
+  return total;
+};
+assert.ok(holders.length >= 9 && (await countFor(s)) > 5);
+const othersBefore = await countFor(t);
+await db.exec('set role service_role');
+await assert.rejects(run(c, erase(c)), { code: '42501' });
+const summary = await run(c, `student_summary('${s}')`);
+assert.deepEqual([summary.name, summary.info, summary.reports, summary.moods], ['Deneme Öğrenci', info, 1, 2]);
+assert.ok(summary.meetings >= 1);
+await run(c, erase(s));
+await run(c, erase(s));
+await db.exec(`reset role; delete from auth.users where id = '${s}'`);
+assert.equal(await countFor(s), 0);
+assert.equal(await countFor(t), othersBefore);
+assert.equal((await db.query(`select 1 from public.reports where id = '${hiddenId}'`)).rows.length, 1);
+await db.exec('set role authenticated');
+
+for (const table of ['private.meeting_requests', 'private.mood_entries', 'private.student_details', 'private.deletion_requests'])
   await assert.rejects(db.query('select * from ' + table), { code: '42501' });
 await db.exec('set role anon');
-for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail, rate, handled, 'my_details()'])
+for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail, rate, handled, 'my_details()', 'deletion_request()'])
   await assert.rejects(db.query('select public.' + call), { code: '42501' });
 await db.close();
 console.log('Meeting, mood, student detail, report rating and video access tests passed');

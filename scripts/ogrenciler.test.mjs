@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { addStudents, createApi, readList, resetPassword, studentDomain, temporaryPassword } from './ogrenciler.mjs';
+import {
+  addStudents, createApi, deleteStudent, listRequests, readList, resetPassword, studentDomain, temporaryPassword,
+} from './ogrenciler.mjs';
 import * as app from '../studentInfo.ts';
 
 const list = 'Ad Soyad;Sınıf;Şube;Okul No\r\nÇiğdem Örnek;9;A;0101\r\n"Işık Deneme";10;B;102\r\n;;;\r\n';
@@ -52,6 +54,20 @@ test('creates, resumes, updates and resets accounts', async () => {
       const user = users.find((u) => u.email === body.p_email);
       return reply(200, user ? { id: user.id, role: user.role ?? null, ready: !!user.details } : null);
     }
+    if (path.endsWith('/open_deletion_requests'))
+      return reply(200, [{ name: 'Çiğdem Örnek', info: { class: '9', section: 'A', number: '101' }, at: '2026-12-25T22:00:00Z' }]);
+    if (path.endsWith('/student_summary')) return reply(200, { name: users.find((u) => u.id === body.p_id).email });
+    if (path.endsWith('/delete_student_records')) {
+      users.find((u) => u.id === body.p_id).cleared = true;
+      return reply(204);
+    }
+    if (request.method === 'DELETE') {
+      const index = users.findIndex((u) => path.endsWith('/' + u.id));
+      // Like the database, refuse while records still point to the user.
+      if (!users[index].cleared) return reply(500, {});
+      users.splice(index, 1);
+      return reply(200, {});
+    }
     if (path.endsWith('/save_student')) {
       Object.assign(users.find((u) => u.id === body.p_id), { role: 'student', details: body });
       return reply(204);
@@ -89,6 +105,16 @@ test('creates, resumes, updates and resets accounts', async () => {
     const fresh = await resetPassword(api, '0101');
     assert.equal(user('101').password, fresh);
     await assert.rejects(resetPassword(api, '999'), /bulunamadı/);
+    users.push({ id: 'old', email: 'deneme@x', role: 'student' });
+    assert.deepEqual(await listRequests(api), ['Çiğdem Örnek, 9/A, okul no 101. Son gün: 2 Ocak 2027']);
+    const before = users.length;
+    let shown;
+    assert.equal(await deleteStudent(api, '101', (summary) => { shown = summary; return false; }), false);
+    assert.equal(shown.name, '101@' + studentDomain);
+    assert.ok(users.length === before && !user('101').cleared);
+    for (const login of ['0101', 'deneme@x']) assert.equal(await deleteStudent(api, login, () => true), true);
+    assert.deepEqual(users.map((u) => u.id), ['c', 'half']);
+    for (const login of ['101', 'c@x']) await assert.rejects(deleteStudent(api, login, () => true), /bulunamadı/);
     assert.ok(seenHeaders.every((h) => !h.authorization));
     await assert.rejects(createApi(url, 'wrong')('/x', {}), /anahtarı/);
   } finally {
