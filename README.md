@@ -2,7 +2,7 @@
 
 2204-A projesi için Android ve iOS uyumlu öğrenci destek uygulaması prototipi. Expo ve React Native kullanır.
 
-Öğrenci, okul psikolojik danışmanına bir durumu bildirebilir, görüşme talep edebilir ve kendisine önerilen videoları izleyebilir. Haftalık duygu günlüğünü kendi takibi için kullanabilir. Danışman bildirimleri inceler, randevuları yönetir ve video önerir. Uygulama anlık yanıt veya acil müdahale garantisi vermez.
+Öğrenci, okul psikolojik danışmanına bir durumu bildirebilir, görüşme talep edebilir ve kendisine önerilen videoları izleyebilir. Duygularını günlüğe kaydedip zaman içindeki değişimi görebilir. Danışman bildirimleri inceler, randevuları yönetir ve video önerir. Uygulama anlık yanıt veya acil müdahale garantisi vermez.
 
 ## Projeyi devralırken
 
@@ -48,10 +48,11 @@ Video havuzu `videos.ts` içindedir. Yeni video eklerken veritabanındaki video 
 
 ## Randevu ve günlük
 
-- **Randevularım** her iki rol için soldan ikinci sekmedir. İstek formu hafta içi günleri ve 1–10. dersleri gösterir. Ders saati girilmediğinden aynı gün boyunca istek gönderilebilir. Türkiye saatine göre tarih değişince geçmiş kartlar soluklaşır. Bitti etiketi katılım bilgisi taşımaz.
-- Bir danışman için günde bir onaylı randevu olabilir. Onay o güne ait diğer bekleyen istekleri geri çevirir. İptal günü tekrar açar. Aynı gün için tekrar istek gönderilebilir. Öğrencinin okul e-postası kendi danışmanına gösterilir.
-- İptal ve geri çevirme bildirimleri uygulama içinde okundu işaretlenene dek saklanır. Randevu ekranı 20 saniyede, diğer sekmeler 60 saniyede bir ve uygulama ön plana geldiğinde yenilenir. Telefonun sistem bildirimleri kullanılmaz.
-- **Bildirim → Haftalık duygu günlüğüm** bölümündeki kayıtlar öğrencinin hesabına bağlıdır. Uygulamada danışman ve idareci erişimi yoktur. Güncel haftanın kaydı değiştirilebilir ve silinebilir. Hafta pazartesi başlar.
+- **Randevularım** sekmesinde öğrenci **Randevu istiyorum** düğmesine basar. Gün veya ders seçilmez. Aynı anda bir açık talep olabilir. Danışman talebi öğrencinin okul e-postasıyla görür ve yüz yüze görüşür.
+- Danışman **Görüştüm** düğmesine basıp onaylayınca talep iki tarafta da **Görüşüldü** etiketiyle geçmişe geçer. Öğrenci yeni talep açabilir. Randevu ekranı 20 saniyede, diğer sekmeler 60 saniyede bir ve uygulama ön plana geldiğinde yenilenir. Telefonun sistem bildirimleri kullanılmaz.
+- **Bildirim → Duygu günlüğüm** bölümünde öğrenci duygusunu yüzlü bir kaydırıcıyla seçip saatte bir gönderebilir. Süre dolana kadar düğmede yalnızca **Gönderildi** yazar, arayüzde bu sınır veya geri sayım açıklanmaz. Kayıtlar tek tek silinebilir.
+- Seçilen duyguyu öğrencinin danışmanı da görür. Günlük notu şimdilik danışmana gösterilmez. Bu özellikten önceki kayıtlar yalnızca öğrenciye görünür.
+- **Öğrenciler** sekmesi yalnızca danışmandadır. Her öğrencinin detay sayfasında duygu grafiği, adıyla gönderdiği bildirimler, görüşme talepleri ve önerilen videolar bulunur. Adı gizli bildirimler bu sayfada yer almaz, sayıları da gösterilmez.
 
 ## Yerel veritabanı testi
 

@@ -29,11 +29,12 @@ import { palettes, type Palette, type ThemePreference } from './theme';
 import { useKeyboardScroll, type KeyboardScrollTarget } from './useKeyboardScroll';
 import * as SecureStore from 'expo-secure-store';
 import { Journal, Recommendations } from './StudentSupport';
+import { Students } from './Students';
 import { Appointments, useAppointments } from './Appointments';
 import { grades, filterVideos, type Video } from './videos';
 
 type Icon = ComponentProps<typeof Feather>['name'];
-type Tab = 'appointments' | 'report' | 'catalog' | 'settings';
+type Tab = 'appointments' | 'students' | 'report' | 'catalog' | 'settings';
 type AccountRole = 'student' | 'administrator' | 'counselor';
 type RoleState = AccountRole | 'loading' | 'unassigned' | 'error';
 
@@ -44,9 +45,12 @@ const studentTabs: readonly { id: Tab; label: string; icon: Icon }[] = [
   { id: 'settings', label: 'Ayarlar', icon: 'settings' },
 ];
 
-const counselorTabs = studentTabs.map((t) =>
-  t.id === 'report' ? { ...t, label: 'Gelen kutusu', icon: 'inbox' as const } : t,
-);
+const counselorTabs: typeof studentTabs = [
+  { id: 'report', label: 'Gelen kutusu', icon: 'inbox' },
+  { id: 'appointments', label: 'Randevular', icon: 'calendar' },
+  { id: 'students', label: 'Öğrenciler', icon: 'users' },
+  ...studentTabs.slice(2),
+];
 
 const themeOptions: readonly {
   value: ThemePreference;
@@ -555,8 +559,7 @@ function SchoolApp({
             >
               <Feather name="bell" size={16} color={colors.clay} />
               <Text accessibilityLiveRegion="polite" style={styles.demoText}>
-                {counselor ? 'Bekleyen randevu istekleri var.' : 'Randevu isteğinde bir değişiklik var.'}{' '}
-                Görüntüle
+                Bekleyen görüşme talepleri var. Görüntüle
               </Text>
             </Pressable>
           )}
@@ -564,6 +567,15 @@ function SchoolApp({
             <ScrollView key={tab} ref={scrollRef} contentContainerStyle={styles.page} {...scrollProps}>
               {tab === 'appointments' ? (
                 <Appointments model={appointments} colors={colors} counselor={counselor} />
+              ) : tab === 'students' ? (
+                <Students
+                  client={client}
+                  colors={colors}
+                  onNavigate={() => {
+                    Keyboard.dismiss();
+                    scrollRef.current?.scrollTo({ y: 0, animated: false });
+                  }}
+                />
               ) : tab === 'report' && counselor ? (
                 <CounselorInbox client={client} colors={colors} userId={userId} />
               ) : tab === 'report' ? (
@@ -592,7 +604,7 @@ function SchoolApp({
                   >
                     <Feather name={journal ? 'edit-3' : 'book-open'} color={colors.accent} size={21} />
                     <Text style={[styles.cardTitle, styles.flex]}>
-                      {journal ? 'Bildirime dön' : 'Haftalık duygu günlüğüm'}
+                      {journal ? 'Bildirime dön' : 'Duygu günlüğüm'}
                     </Text>
                     <Feather name="chevron-right" color={colors.muted} size={18} />
                   </Pressable>
@@ -602,7 +614,7 @@ function SchoolApp({
                     <>
                       <View style={styles.form}>
                         <Text accessibilityRole="header" style={styles.sectionTitle}>
-                          Ne paylaşmak istersin?
+                          Bizimle ne paylaşmak istersin?
                         </Text>
                         <TextInput
                           accessibilityLabel="Bildirim metni"

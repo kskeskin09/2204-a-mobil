@@ -2,22 +2,11 @@ import { Feather } from '@expo/vector-icons';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { dateFormat } from './CounselorInbox';
 import type { Palette } from './theme';
 
-type Visit = {
-  id: string;
-  day: string;
-  lesson: number;
-  student: string | null;
-  unread: boolean;
-  status: 'approved' | 'cancelled' | 'declined' | 'pending';
-};
-type Schedule = {
-  today: string;
-  assigned: boolean;
-  items: Visit[];
-  days: { day: string; full: boolean }[];
-};
+type Meeting = { id: string; student: string | null; created_at: string; met_at: string | null };
+type Overview = { assigned: boolean; items: Meeting[] };
 
 export function longDate(day: string) {
   const date = new Date(day + 'T12:00:00Z');
@@ -29,9 +18,8 @@ export function longDate(day: string) {
 }
 
 export function useAppointments(client: SupabaseClient, visible: boolean, counselor: boolean) {
-  const [data, setData] = useState<Schedule>();
+  const [data, setData] = useState<Overview>();
   const [failed, setFailed] = useState(false);
-  const [week, setWeek] = useState(0);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const current = useRef<AbortController | null>(null);
@@ -41,9 +29,7 @@ export function useAppointments(client: SupabaseClient, visible: boolean, counse
     current.current = controller;
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await client
-        .rpc('appointment_overview', { p_week: week })
-        .abortSignal(controller.signal);
+      const response = await client.rpc('meeting_overview').abortSignal(controller.signal);
       if (current.current !== controller) return;
       if (response.error || !response.data) throw response.error;
       setData(response.data);
@@ -53,7 +39,7 @@ export function useAppointments(client: SupabaseClient, visible: boolean, counse
     } finally {
       clearTimeout(timer);
     }
-  }, [client, week]);
+  }, [client]);
 
   useEffect(() => {
     const check = () => {
@@ -72,31 +58,23 @@ export function useAppointments(client: SupabaseClient, visible: boolean, counse
     };
   }, [refresh, visible]);
 
-  async function mutate(args: { p_day: string; p_lesson: number } | { p_id: string; p_action: string }) {
-    if (locked.current) return false;
+  async function mutate(name: 'request_meeting' | 'complete_meeting', args?: { p_id: string }) {
+    if (locked.current) return;
     locked.current = true;
     setBusy(true);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const { error } = await client
-        .rpc('p_day' in args ? 'request_appointment' : 'appointment_action', args)
-        .abortSignal(controller.signal);
+      const { error } = await client.rpc(name, args).abortSignal(controller.signal);
       if (error) {
         const messages: Record<string, string> = {
-          P0001: 'Bu gün doldu. Başka bir gün seç.',
-          P0002: 'İsteğin durumu değişti. Listeyi kontrol et.',
-          '23505': 'Bu gün için zaten bir istek veya randevu var.',
-          '22023': 'Geçerli bir hafta içi günü ve ders seç.',
-          '42501': 'Danışman atamasını ve hesap yetkilerini kontrol et.',
+          P0002: 'Bu talep artık listede değil.',
+          '42501': 'Şu an gönderilemedi. Okul danışmanınla konuşabilirsin.',
         };
-        Alert.alert('İşlem doğrulanamadı', messages[error.code] ?? 'Listeyi yenileyip kontrol et.');
-        return false;
+        Alert.alert('İşlem tamamlanamadı', messages[error.code] ?? 'Biraz sonra tekrar dene.');
       }
-      return true;
     } catch {
-      Alert.alert('Bağlantı kurulamadı', 'Listeyi yenileyip kontrol et.');
-      return false;
+      Alert.alert('Bağlantı kurulamadı', 'Biraz sonra tekrar dene.');
     } finally {
       clearTimeout(timer);
       await refresh();
@@ -105,23 +83,8 @@ export function useAppointments(client: SupabaseClient, visible: boolean, counse
     }
   }
 
-  const badge = data?.items.some((v) =>
-    counselor ? v.status === 'pending' && v.day >= data.today : v.unread,
-  );
-  return {
-    data,
-    failed,
-    refresh,
-    busy,
-    mutate,
-    badge,
-    week,
-    changeWeek: (n: number) => {
-      setData(undefined);
-      setFailed(false);
-      setWeek(n);
-    },
-  };
+  const badge = counselor && data?.items.some((m) => !m.met_at);
+  return { data, failed, refresh, busy, mutate, badge };
 }
 
 export function Appointments({
@@ -133,17 +96,14 @@ export function Appointments({
   colors: Palette;
   counselor: boolean;
 }) {
-  const { data, failed, refresh, busy, mutate, week, changeWeek } = model;
-  const [booking, setBooking] = useState(false);
-  const [day, setDay] = useState('');
-  const [lesson, setLesson] = useState(0);
+  const { data, failed, refresh, busy, mutate } = model;
   const s = styles(colors);
-  const action = (title: string, run: () => void, primary = false, disabled = false) => (
+  const action = (title: string, run: () => void, primary = false) => (
     <Pressable
       accessibilityRole="button"
-      disabled={busy || disabled}
+      disabled={busy}
       onPress={run}
-      style={({ pressed }) => [s.action, primary && s.primary, (busy || disabled || pressed) && s.dim]}
+      style={({ pressed }) => [s.action, primary && s.primary, (busy || pressed) && s.dim]}
     >
       <Text style={[s.link, primary && { color: colors.onAccent }]}>{title}</Text>
     </Pressable>
@@ -151,53 +111,31 @@ export function Appointments({
   if (failed || !data)
     return failed ? (
       <View style={s.card}>
-        <Text style={s.text}>Randevular alınamadı. Bağlantıyı ve okul sisteminin kurulumunu kontrol et.</Text>
+        <Text style={s.text}>Randevular alınamadı.</Text>
         {action('Tekrar dene', refresh)}
       </View>
     ) : (
       <ActivityIndicator color={colors.accent} />
     );
-  const pending = data.items.filter((v) => v.status === 'pending' && v.day >= data.today);
-  const visits = data.items.filter((v) => v.status === 'approved' || v.status === 'cancelled');
-  const unread = data.items.filter((v) => v.unread);
-  const available = (date: string) =>
-    date >= data.today &&
-    !pending.some((v) => v.day === date) &&
-    !visits.some((v) => v.day === date && v.status === 'approved');
-  const valid = data.days.some((d) => d.day === day && !d.full && available(day));
-  function confirm(v: Visit, command: 'approve' | 'cancel' | 'decline') {
-    const details = {
-      approve: 'Bu gün tamamen dolacak ve diğer bekleyen istekler geri çevrilecek.',
-      cancel: 'Öğrenciye uygulama içi bildirim gönderilecek ve gün yeniden açılacak.',
-      decline: 'Öğrenciye isteğin kabul edilmediği bildirilecek.',
-    };
-    Alert.alert(longDate(v.day) + ' · ' + v.lesson + '. ders', details[command], [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: command === 'approve' ? 'Onayla' : command === 'cancel' ? 'İptal et' : 'Geri çevir',
-        style: command === 'approve' ? 'default' : 'destructive',
-        onPress: () => void mutate({ p_id: v.id, p_action: command }),
-      },
-    ]);
-  }
-  async function send() {
-    if (!valid || !lesson) return;
-    if (await mutate({ p_day: day, p_lesson: lesson })) {
-      setBooking(false);
-      setDay('');
-      setLesson(0);
-      Alert.alert('İstek gönderildi', 'Danışmanın onayladığında randevun listede görünecek.');
-    }
-  }
-  function move(n: number) {
-    setDay('');
-    setLesson(0);
-    changeWeek(n);
+  const waiting = data.items.filter((m) => !m.met_at);
+  const history = data.items.filter((m) => m.met_at);
+  const when = (value: string) => dateFormat.format(new Date(value));
+  function confirm(m: Meeting) {
+    Alert.alert(
+      m.student ?? 'Görüşme talebi',
+      'Bu öğrencinin görüşme talebi görüşüldü olarak işaretlensin mi?',
+      [
+        { text: 'Hayır', style: 'cancel' },
+        { text: 'Evet', onPress: () => void mutate('complete_meeting', { p_id: m.id }) },
+      ],
+    );
   }
   return (
     <>
       <View style={s.row}>
-        <Text style={s.heading}>Randevularım</Text>
+        <Text accessibilityRole="header" style={s.heading}>
+          {counselor ? 'Randevular' : 'Randevularım'}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Randevuları yenile"
@@ -208,113 +146,46 @@ export function Appointments({
           <Feather name="refresh-cw" size={18} color={colors.accent} />
         </Pressable>
       </View>
-      {unread.map((v) => (
-        <View key={v.id} style={[s.card, { backgroundColor: colors.sand }]}>
-          <Text accessibilityRole="alert" style={s.text}>
-            {longDate(v.day)} · {v.lesson}. ders
-            {v.status === 'cancelled'
-              ? ' randevun danışmanın tarafından iptal edildi.'
-              : ' isteğin kabul edilmedi. Başka bir gün seçebilirsin.'}
-          </Text>
-          {action('Okudum', () => void mutate({ p_id: v.id, p_action: 'read' }))}
-        </View>
-      ))}
-      {!counselor &&
-        (data.assigned ? (
-          action(booking ? 'İstek formunu kapat' : 'Randevu iste', () => setBooking(!booking), !booking)
-        ) : (
-          <Text style={s.text}>Randevu için önce okulunun sana bir danışman ataması gerekiyor.</Text>
-        ))}
-      {booking && data.assigned && (
+      {counselor ? (
+        <>
+          <Text style={s.title}>Görüşme talepleri</Text>
+          {!waiting.length && <Text style={s.muted}>Bekleyen görüşme talebi yok.</Text>}
+          {waiting.map((m) => (
+            <View key={m.id} style={s.card}>
+              <Text style={s.title}>{m.student}</Text>
+              <Text style={s.text}>Bu öğrenci randevu istiyor.</Text>
+              <Text style={s.muted}>{when(m.created_at)}</Text>
+              {action('Görüştüm', () => confirm(m), true)}
+            </View>
+          ))}
+        </>
+      ) : waiting.length ? (
         <View style={s.card}>
-          <View style={s.row}>
-            {action('Önceki', () => move(week - 1), false, !week)}
-            <Text style={s.link}>{week ? '+' + week + ' hafta' : 'Bu hafta'}</Text>
-            {action('Sonraki', () => move(week + 1))}
-          </View>
-          {data.days.map((d) => {
-            const reason =
-              d.day < data.today ? 'Geçti' : d.full ? 'Dolu' : !available(d.day) ? 'İstek var' : '';
-            const chosen = valid && d.day === day;
-            return (
-              <Pressable
-                key={d.day}
-                accessibilityRole="button"
-                accessibilityState={{ selected: chosen, disabled: !!reason }}
-                onPress={() => {
-                  setDay(d.day);
-                  setLesson(0);
-                }}
-                disabled={!!reason || busy}
-                style={[s.row, s.option, chosen && s.selected]}
-              >
-                <Text style={[s.text, { flex: 1 }]}>{longDate(d.day)}</Text>
-                {reason ? (
-                  <Text style={s.muted}>{reason}</Text>
-                ) : (
-                  <Feather name={chosen ? 'check-circle' : 'circle'} color={colors.accent} size={18} />
-                )}
-              </Pressable>
-            );
-          })}
-          {valid && (
-            <View style={[s.row, { flexWrap: 'wrap' }]}>
-              {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                <Pressable
-                  key={n}
-                  disabled={busy}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: lesson === n }}
-                  onPress={() => setLesson(n)}
-                  style={[s.option, { width: '47%' }, lesson === n && s.selected]}
-                >
-                  <Text style={s.link}>{n}. ders</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          <Text style={s.muted}>Danışmanın isteğini okul hesabındaki e-posta adresiyle görecek.</Text>
-          {action('İsteği gönder', send, true, !valid || !lesson)}
-        </View>
-      )}
-      {!!pending.length && (
-        <Text style={s.title}>{counselor ? 'Gelen istekler' : 'Onay bekleyen istekler'}</Text>
-      )}
-      {pending.map((v) => (
-        <View key={v.id} style={s.card}>
-          <Text style={s.text}>
-            {longDate(v.day)} · {v.lesson}. ders
+          <Text accessibilityLiveRegion="polite" style={s.title}>
+            Görüşme talebin danışmanına iletildi.
           </Text>
-          {counselor && (
-            <>
-              <Text style={s.muted}>Öğrenci · {v.student}</Text>
-              <View style={s.row}>
-                {action('Geri çevir', () => confirm(v, 'decline'))}
-                {action('Onayla', () => confirm(v, 'approve'), true)}
-              </View>
-            </>
-          )}
+          <Text style={s.text}>Danışmanın seninle yüz yüze görüşecek.</Text>
+          <Text style={s.muted}>{when(waiting[0].created_at)}</Text>
+        </View>
+      ) : data.assigned ? (
+        <View style={s.card}>
+          <Text style={s.text}>Danışmanınla yüz yüze konuşmak istersen ona haber verebilirsin.</Text>
+          {action('Randevu istiyorum', () => void mutate('request_meeting'), true)}
+        </View>
+      ) : (
+        <Text style={s.text}>Randevu için önce okulunun sana bir danışman ataması gerekiyor.</Text>
+      )}
+      <Text style={s.title}>Geçmiş</Text>
+      {!history.length && <Text style={s.muted}>Henüz tamamlanan görüşme yok.</Text>}
+      {history.map((m) => (
+        <View key={m.id} style={s.card}>
+          <View style={s.row}>
+            <Text style={[s.title, { flex: 1 }]}>{counselor ? m.student : when(m.met_at!)}</Text>
+            <Text style={s.badge}>Görüşüldü</Text>
+          </View>
+          {counselor && <Text style={s.muted}>{when(m.met_at!)}</Text>}
         </View>
       ))}
-      <Text style={s.title}>Randevular</Text>
-      {!visits.length && <Text style={s.muted}>Henüz onaylanmış randevu yok.</Text>}
-      {visits.map((v) => {
-        const past = v.day < data.today;
-        const cancelled = v.status === 'cancelled';
-        return (
-          <View key={v.id} style={[s.card, past && { opacity: 0.6 }]}>
-            <View style={[s.row, { alignItems: 'flex-start' }]}>
-              <Text style={[s.title, { flex: 1 }]}>{longDate(v.day)}</Text>
-              <Text style={[s.badge, cancelled && { backgroundColor: colors.sand, color: colors.clay }]}>
-                {cancelled ? 'İptal edildi' : past ? 'Bitti' : 'Aktif'}
-              </Text>
-            </View>
-            <Text style={s.text}>{v.lesson}. ders</Text>
-            {counselor && <Text style={s.muted}>Öğrenci · {v.student}</Text>}
-            {counselor && !past && !cancelled && action('Randevuyu iptal et', () => confirm(v, 'cancel'))}
-          </View>
-        );
-      })}
     </>
   );
 }

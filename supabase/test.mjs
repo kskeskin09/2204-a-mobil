@@ -9,56 +9,94 @@ await db.exec(`
  create table auth.users(id uuid primary key,email text);
  create function auth.uid() returns uuid language sql as $$ select current_setting('test.uid')::uuid $$;
 `);
-for (const f of readdirSync('supabase/migrations')
+const files = readdirSync('supabase/migrations')
   .filter((f) => f.endsWith('.sql'))
-  .sort())
-  await db.exec(readFileSync('supabase/migrations/' + f, 'utf8'));
+  .sort();
+const meetings = files.findIndex((f) => f.includes('meetings_moods_students'));
+const apply = async (list) => {
+  for (const f of list) await db.exec(readFileSync('supabase/migrations/' + f, 'utf8'));
+};
+await apply(files.slice(0, meetings));
 await db.exec(`
  insert into auth.users values ('${s}','s'),('${t}','t'),('${c}','c'),('${d}','d');
  insert into account_profiles values ('${s}','student'),('${t}','student'),('${c}','counselor'),('${d}','counselor');
  insert into private.counselor_assignments values ('${s}','${c}'),('${t}','${c}');
- set role authenticated;
+ -- Records from the previous app version.
+ insert into private.appointments(student_id,counselor_id,school_day,lesson,status) values
+  ('${t}','${c}','2099-01-01',1,'pending'),('${t}','${c}','2099-01-02',2,'approved'),
+  ('${s}','${c}','2020-01-01',1,'approved'),('${s}','${c}','2099-01-01',1,'cancelled');
+ insert into private.weekly_journal(student_id,monday,mood,note) values ('${s}','2020-01-06',1,'old secret');
 `);
+await apply(files.slice(meetings));
+await db.exec('set role authenticated;');
 async function run(user, sql) {
   await db.exec("set test.uid='" + user + "'");
   return (await db.query('select ' + sql + ' as value')).rows[0].value;
 }
-const overview = 'appointment_overview(1)';
-const day = (await run(s, overview)).days[0].day;
-const ask = `request_appointment('${day}',10)`;
-await assert.rejects(run(s, `request_appointment(date '${day}'+5,1)`), { code: '22023' });
-await assert.rejects(run(s, `request_appointment('${day}',11)`), { code: '22023' });
-await run(s, ask);
-await assert.rejects(run(s, ask), { code: '23505' });
-await run(t, `request_appointment('${day}',1)`);
-const id = (await run(s, overview)).items[0].id;
-const action = (a) => `appointment_action('${id}','${a}')`;
-await assert.rejects(run(d, action('approve')), { code: 'P0002' });
-await assert.rejects(run(s, action('approve')), { code: '42501' });
-assert.equal((await run(c, overview)).items.length, 2);
-assert.equal((await run(d, overview)).items.length, 0);
-assert.equal((await run(s, overview)).items[0].student, null);
-assert.equal((await run(c, overview)).items.find((v) => v.id === id).student, 's');
-await run(c, action('approve'));
-await assert.rejects(run(c, action('approve')), { code: 'P0002' });
-assert.equal((await run(t, overview)).days[0].full, true);
-assert.equal((await run(t, overview)).items[0].status, 'declined');
-await assert.rejects(run(t, ask), { code: 'P0001' });
-await assert.rejects(run(d, action('cancel')), { code: 'P0002' });
-await run(c, action('cancel'));
-assert.equal((await run(t, overview)).days[0].full, false);
-assert.equal((await run(s, overview)).items[0].status, 'cancelled');
-assert.equal((await run(s, overview)).items[0].unread, true);
-await run(s, action('read'));
-assert.equal((await run(s, overview)).items[0].unread, false);
-await run(t, ask);
-await run(s, "weekly_diary('save',4,'test')");
-const diary = await run(s, "weekly_diary('save',2,'updated')");
-assert.equal(diary.entries.length, 1);
-assert.equal(diary.entries[0].note, 'updated');
-assert.equal((await run(t, 'weekly_diary()')).entries.length, 0);
-await assert.rejects(run(c, 'weekly_diary()'), { code: '42501' });
-assert.equal((await run(s, "weekly_diary('delete')")).entries.length, 0);
+const overview = 'meeting_overview()';
+const items = async (user) => (await run(user, overview)).items;
+
+// Open requests from the previous version become one open request.
+assert.equal((await items(s)).length, 0);
+assert.equal((await items(t)).length, 1);
+const carried = (await items(c))[0];
+assert.equal(carried.student, 't');
+assert.equal(carried.met_at, null);
+
+await run(s, 'request_meeting()');
+await run(s, 'request_meeting()');
+assert.equal((await items(s)).length, 1);
+assert.equal((await items(s))[0].student, null);
+assert.equal((await run(s, overview)).assigned, true);
+assert.equal((await items(c)).length, 2);
+assert.equal((await items(d)).length, 0);
+await assert.rejects(run(c, 'request_meeting()'), { code: '42501' });
+const complete = `complete_meeting('${(await items(s))[0].id}')`;
+await assert.rejects(run(d, complete), { code: 'P0002' });
+await assert.rejects(run(s, complete), { code: '42501' });
+await run(c, complete);
+const metAt = (await items(s))[0].met_at;
+assert.ok(metAt);
+await run(c, complete);
+assert.equal((await items(s))[0].met_at, metAt);
+await run(s, 'request_meeting()');
+assert.equal((await items(s)).length, 2);
+
+const mood = (n, value, note = '') =>
+  `record_mood('00000000-0000-4000-9000-00000000000${n}',${value},'${note}')`;
+await assert.rejects(run(s, mood(1, 5.5)), { code: '23514' });
+await run(s, mood(1, 2.25, 'private note'));
+await run(s, mood(1, 2.25, 'private note'));
+await assert.rejects(run(s, mood(2, 4)), { code: 'P0001' });
+const log = await run(s, 'mood_log()');
+assert.deepEqual(log.entries.map((e) => [e.mood, e.weekly]), [[2.25, false], [1, true]]);
+assert.ok(log.wait > 3500 && log.wait <= 3600);
+await run(t, mood(3, 3));
+await db.exec(`reset role; update private.mood_entries set created_at = created_at - interval '61 minutes'
+ where student_id = '${s}' and not weekly; set role authenticated;`);
+assert.equal((await run(s, 'mood_log()')).wait, 0);
+await run(s, mood(2, 4));
+for (const call of ['mood_log()', mood(4, 3)]) await assert.rejects(run(c, call), { code: '42501' });
+
+const detail = `student_detail('${s}')`;
+const beforeAnonymous = await run(c, detail);
+await run(s, "submit_report('hidden text',true,gen_random_uuid())");
+assert.deepEqual(await run(c, detail), beforeAnonymous);
+await run(s, "submit_report('named text',false,gen_random_uuid())");
+await run(t, "submit_report('other student',false,gen_random_uuid())");
+const full = await run(c, detail);
+assert.deepEqual(full.reports.map((r) => r.message), ['named text']);
+assert.deepEqual(full.moods.map((m) => m.mood), [4, 2.25]);
+assert.equal(full.meetings.length, 2);
+for (const secret of ['hidden text', 'private note', 'old secret', 'other student'])
+  assert.ok(!JSON.stringify(full).includes(secret));
+for (const user of [s, t, d]) await assert.rejects(run(user, detail), { code: '42501' });
+const remove = `delete_mood('${log.entries[0].id}')`;
+await run(t, remove);
+assert.equal((await run(c, detail)).moods.length, 2);
+await run(s, remove);
+assert.deepEqual((await run(c, detail)).moods.map((m) => m.mood), [4]);
+
 const assign = `set_video_assignment('${s}','stress',true)`;
 await assert.rejects(run(d, assign), { code: '42501' });
 await run(c, assign);
@@ -66,5 +104,21 @@ assert.deepEqual((await run(s, 'assigned_videos()'))[0].videos, ['stress']);
 assert.deepEqual((await run(t, 'assigned_videos()'))[0].videos, []);
 await run(c, assign.replace('true', 'false'));
 assert.deepEqual((await run(s, 'assigned_videos()'))[0].videos, []);
+
+// After a counselor change the former counselor loses access and the open request can be moved.
+await db.exec(`reset role; update private.counselor_assignments set counselor_id = '${d}' where student_id = '${s}';
+ set role authenticated;`);
+await assert.rejects(run(c, detail), { code: '42501' });
+assert.equal((await items(c)).filter((m) => !m.met_at).length, 1);
+assert.equal((await items(s)).filter((m) => !m.met_at).length, 0);
+await run(s, 'request_meeting()');
+assert.equal((await items(d)).length, 1);
+assert.deepEqual((await run(d, detail)).reports, []);
+
+for (const table of ['private.meeting_requests', 'private.mood_entries'])
+  await assert.rejects(db.query('select * from ' + table), { code: '42501' });
+await db.exec('set role anon');
+for (const call of [overview, 'request_meeting()', complete, 'mood_log()', mood(5, 3), remove, detail])
+  await assert.rejects(db.query('select public.' + call), { code: '42501' });
 await db.close();
-console.log('Appointment, diary and video access tests passed');
+console.log('Meeting, mood, student detail and video access tests passed');
