@@ -10,6 +10,7 @@ import {
   Animated,
   Easing,
   AppState,
+  Image,
   Keyboard,
   Linking,
   Pressable,
@@ -632,13 +633,12 @@ function SchoolApp({
               ) : tab === 'report' ? (
                 <>
                   <View style={styles.hero}>
-                    <View pointerEvents="none" style={styles.heroDecoration}>
-                      <View style={styles.heroRing} />
-                      <View style={styles.heroBubble}>
-                        <Feather name="heart" size={23} color={colors.accent} />
-                      </View>
-                      <View style={styles.heroDot} />
-                    </View>
+                    <Image
+                      accessible={false}
+                      source={require('./assets/tosbi/peek.png')}
+                      resizeMode="contain"
+                      style={styles.heroTosbi}
+                    />
                     <Text accessibilityRole="header" style={styles.heroTitle}>
                       Seni dinliyoruz.
                     </Text>
@@ -1106,7 +1106,7 @@ const createStyles = (c: Palette) =>
       letterSpacing: -0.9,
       maxWidth: '76%',
     },
-    heroBody: { color: c.muted, fontSize: 14, lineHeight: 20, maxWidth: '76%' },
+    heroBody: { color: c.muted, fontSize: 14, lineHeight: 20, maxWidth: '64%' },
     pageTitle: { fontSize: 29, lineHeight: 34, fontWeight: '800', letterSpacing: -0.7, color: c.text },
     body: { color: c.muted, fontSize: 14, lineHeight: 20 },
     heroIcon: {
@@ -1118,40 +1118,7 @@ const createStyles = (c: Palette) =>
       backgroundColor: c.heroArt,
       marginBottom: 3,
     },
-    heroDecoration: { width: 108, height: 120, position: 'absolute', top: 11, right: -8 },
-    heroRing: {
-      width: 90,
-      height: 90,
-      borderRadius: 45,
-      borderWidth: 1,
-      borderColor: c.accent,
-      opacity: 0.26,
-      position: 'absolute',
-      right: -2,
-      top: 15,
-    },
-    heroBubble: {
-      width: 55,
-      height: 55,
-      borderRadius: 19,
-      backgroundColor: c.heroArt,
-      position: 'absolute',
-      top: 30,
-      right: 19,
-      transform: [{ rotate: '12deg' }],
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    heroDot: {
-      width: 12,
-      height: 12,
-      borderRadius: 6,
-      backgroundColor: c.accent,
-      position: 'absolute',
-      right: 16,
-      top: 10,
-      opacity: 0.65,
-    },
+    heroTosbi: { position: 'absolute', right: 6, bottom: -9, width: 91, height: 120 },
     form: {
       gap: 12,
       padding: 18,
