@@ -10,7 +10,7 @@
 - [ ] **Cihazda test.** Test ortamında iki öğrenci (A, B), ortak danışman (C), farklı danışman (D) ve bir idareci kullan. Aşağıdaki akışları gerçek öğrenci verisi olmadan tamamla.
 - [ ] **Gerçek kullanıma geçmeden önce.** Okulla veri saklama ve silme sürelerini, kimlerin erişeceğini, danışman değişimini ve acil durumlarda izlenecek yolu netleştir. Hesap silme kararı 25 Aralık 2026'da verildi: talepten sonra en geç bir hafta, ayrıca proje bitince veya öğrenci okuldan ayrılınca.
 
-- [ ] **KVKK metinleri.** [infoTexts.ts](../infoTexts.ts) taslaktır. Okul köşeli parantezli yerleri doldurup metni onaylasın: veri sorumlusu ve iletişim, hukuki sebep. Metin değişince `infoVersion` değerini de değiştir.
+- [ ] **KVKK metinleri.** [infoTexts.ts](../infoTexts.ts) taslaktır. Okul köşeli parantezli yerleri doldurup metni onaylasın: veri sorumlusu ve iletişim, hukuki sebep (taslağı açık rıza). Metin değişince `infoVersion` değerini de değiştir.
 - [ ] **2204-A izinleri.** [2026-2027 çağrı metninin](https://tubitak.gov.tr/sites/default/files/2026-09/Ek-1b_2204_A_cagri_metni_2026-2027_17.08.2026_onaya_sunulan_v2.pdf) 4.2.7 ve 4.2.8 maddelerindeki MEB araştırma uygulama izni, gönüllü katılım formu ve veli onam formu gereklerini betadan önce danışman öğretmenle netleştir.
 - [ ] **Veli izni.** Öğrencinin işareti veli izni veya açık rıza değildir. Okul gereken izinleri uygulama dışında alsın.
 
