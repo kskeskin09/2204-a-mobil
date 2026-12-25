@@ -18,7 +18,7 @@
 
 ## Uygulamada neler var?
 
-- Öğrenci okul numarası ve şifresiyle, danışman e-postası ve şifresiyle giriş yapar. Geçici şifreyle giren öğrenci önce kendi şifresini belirler. Hesap türü Supabase’den okunur ve uygulama ilgili ekranı açar.
+- Giriş ekranındaki tek alana okul numarası veya e-posta yazılır. Listeden açılan öğrenci hesapları okul numarasıyla, danışman hesabı e-postayla girer. Geçici şifreyle giren öğrenci önce kendi şifresini belirler. Hesap türü Supabase’den okunur ve uygulama ilgili ekranı açar.
 - **Bildirim** sekmesinde öğrenci metin yazar, **Adımı gizle** seçeneğini açabilir ve bildirimini gönderir. Gönderilmemiş metin yalnızca uygulama oturumu sırasında bellekte tutulur.
 - **Katalog** açıldığında soldaki **Öneriler** seçilidir. Öğrenci burada yalnızca danışmanının kendisine atadığı videoları görür. Danışman kendi öğrencilerine video atayabilir veya atamayı kaldırabilir. **Hepsi** tüm videoları gösterir ve sınıf, başlık, konu veya konuşmacıya göre filtrelenebilir.
 - Videolar YouTube’da açılır. Karttaki **İzledim** seçeneği iki listede de aynı onay simgesini gösterir. Tekrar dokununca işaret kalkar. İzleme bilgisi cihazdaki SecureStore içinde hesaba özel saklanır. YouTube bağlantısını açmak tek başına izleme sayılmaz.

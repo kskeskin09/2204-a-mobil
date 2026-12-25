@@ -57,7 +57,7 @@ export function AccountForm({
     setNotice('');
     const address = loginEmail(email);
     if (login && !/^[^\s@]+@[^\s@]+$/.test(address)) {
-      setNotice('Okul numaranı yalnızca rakamlarla yaz.');
+      setNotice('Okul numaranı veya e-postanı kontrol et.');
       emailInput.current?.focus();
       return;
     }
@@ -79,7 +79,7 @@ export function AccountForm({
         const { error } = await client.auth.signInWithPassword({ email: address, password });
         if (error) {
           setNotice(error.code === 'invalid_credentials'
-            ? 'Okul numarası veya şifre hatalı.'
+            ? 'Giriş bilgilerin veya şifren hatalı.'
             : error.code === 'over_request_rate_limit'
             ? 'Şu an çok fazla giriş deneniyor. Birkaç dakika sonra tekrar dene.'
             : 'Giriş yapılamadı. Bağlantını ve hesap bilgilerini kontrol edip tekrar dene.');
@@ -145,11 +145,9 @@ export function AccountForm({
       {login && (
         <>
           <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>Okulunun verdiği hesapla giriş yap.</Text>
-          <Text style={styles.label}>Okul numarası</Text>
+          <Text style={styles.label}>Okul numarası veya e-posta</Text>
           <TextInput
-            accessibilityLabel="Okul numarası. Danışmanlar e-posta yazar."
-            placeholder="Danışmansan e-postanı yaz"
-            placeholderTextColor={colors.muted}
+            accessibilityLabel="Okul numarası veya e-posta"
             onFocus={() => onKeyboardTarget?.(emailInput.current)}
             onBlur={() => onKeyboardTarget?.(null)}
             ref={emailInput}
