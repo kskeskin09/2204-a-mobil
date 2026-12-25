@@ -1,9 +1,9 @@
 /**
- * Draft information texts for students. The school must check them and fill in every [bracketed] part before
- * real students use the app. Keep them true to supabase/migrations and to what is sent to the AI.
+ * Information texts for students. The school should check them before real students use the app. Keep
+ * them true to supabase/migrations and to what is sent to the AI.
  * Change the version when a text changes, so that every student is shown the new one.
  */
-export const infoVersion = '2026-12-25.6';
+export const infoVersion = '2026-12-25.7';
 
 export type InfoText = {
   id: string;
@@ -20,7 +20,7 @@ export const infoTexts: readonly InfoText[] = [
     sections: [
       {
         heading: 'Verilerinden kim sorumlu?',
-        body: '[Okulun adı ve iletişim bilgisi yazılacak]',
+        body: 'Bu uygulama, TÜBİTAK 2204-A Lise Öğrencileri Araştırma Projeleri Yarışması kapsamında prototip olarak geliştirildi. Bir kurum uygulamayı resmî olarak kullanmaya başlarsa veri sorumlusunu o kurum belirler ve iletişim bilgileri seninle paylaşılır.',
       },
       {
         heading: 'Neleri kaydediyoruz?',
@@ -28,7 +28,7 @@ export const infoTexts: readonly InfoText[] = [
       },
       {
         heading: 'Neden?',
-        body: 'Bu uygulama 2204-A projesi kapsamında geliştirildi. Bilgilerini hesabına girebilesin, danışmanın seni tanıyıp sana destek olabilsin ve acil mesajları önce görebilsin diye kullanırız.',
+        body: 'Bilgilerini hesabına girebilesin, danışmanın seni tanıyıp sana destek olabilsin ve acil mesajları önce görebilsin diye kullanırız.',
       },
       { heading: 'İzin', body: 'Bilgilerini senin ve velinin izniyle kullanırız.' },
       {
