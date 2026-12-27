@@ -33,6 +33,7 @@ import { Journal, Recommendations, VideoList, supportRpc } from './StudentSuppor
 import { DeleteAccount, MyDetails, Students } from './Students';
 import { Appointments, useAppointments } from './Appointments';
 import { StudentTour, useStudentTour } from './StudentTour';
+import { isDanger } from './danger';
 import { TosbiHelp, askTosbi, type Help } from './TosbiHelp';
 import { grades, filterVideos, videoPool, type Video } from './videos';
 
@@ -395,9 +396,9 @@ function SchoolApp({
     };
   }, [suggestedKey]);
 
-  async function showHelp(reportId: string, hidden: boolean) {
+  async function showHelp(reportId: string, hidden: boolean, danger: boolean) {
     helpId.current = reportId;
-    setHelp({ action: 'waiting', hidden });
+    setHelp({ action: danger ? 'urgent' : 'waiting', hidden });
     const [advice, assigned] = await Promise.all([
       askTosbi(client, reportId),
       supportRpc(client, 'assigned_videos')
@@ -415,6 +416,7 @@ function SchoolApp({
         return next;
       });
     }
+    if (danger) return;
     // The student may have closed Tosbi or sent another report meanwhile. Emergency help is shown anyway.
     if (helpId.current === reportId || advice.action === 'urgent') {
       setHelp({ action: advice.action === 'video' && !video ? 'counselor' : advice.action, hidden, video });
@@ -537,7 +539,7 @@ function SchoolApp({
       pendingId.current = null;
       setMessage('');
       setHideName(false);
-      void showHelp(reportId, hideName);
+      void showHelp(reportId, hideName, isDanger(message));
     } catch {
       Alert.alert('Gönderim doğrulanamadı', 'Bağlantını kontrol edip aynı bildirimle tekrar deneyebilirsin.');
     } finally {

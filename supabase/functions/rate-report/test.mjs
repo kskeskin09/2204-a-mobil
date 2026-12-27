@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { isDanger as isDangerInApp } from '../../../danger.ts';
 import { reportTypes } from '../../../reportTypes.ts';
 import { videoPool } from '../../../videos.ts';
 
@@ -73,10 +74,17 @@ test('only valid AI answers are accepted', () => {
     assert.equal(read(bad), null);
 });
 
-test('clear danger is recognised without the AI', () => {
-  for (const text of ['İNTİHAR etmeyi düşünüyorum', 'artık  yaşamak istemiyorum', 'Kendime zarar verdim', 'kendimi öldüreceğim'])
-    assert.ok(isDanger(text), text);
-  for (const text of ['Sınav beni çok yordu', 'Kendimi kötü hissediyorum']) assert.ok(!isDanger(text), text);
+test('clear danger is recognised without the AI, in the app and on the server', () => {
+  const urgent = ['İNTİHAR etmeyi düşünüyorum', 'artık  yaşamak istemiyorum', 'Kendime zarar verdim', 'kendimi öldüreceğim',
+    'Artık yaşamak istemiyorum, her şeyi bitirmeyi düşünüyorum.', 'ARTIK YAŞAMAK İSTEMİYORUM', 'artik yasamak istemiyorum',
+    'olmek istiyorum', 'canıma kıyacağım', 'KENDIMI KESIYORUM'];
+  for (const check of [isDanger, isDangerInApp]) {
+    for (const text of urgent) assert.ok(check(text), text);
+    for (const text of ['Sınav beni çok yordu', 'Kendimi kötü hissediyorum', 'Yarışmada birinci olmak istiyorum'])
+      assert.ok(!check(text), text);
+  }
+  const rule = (file) => readFileSync(file, 'utf8').match(/const danger =[\s\S]*?\n}\n/)[0];
+  assert.equal(rule('danger.ts'), rule('supabase/functions/rate-report/index.ts'));
 });
 
 test('a report is rated, saved and answered without the identity leaving', async () => {
@@ -95,7 +103,7 @@ test('the second model is used when the first gives no usable answer', async () 
 
 test('without the AI the report stays unrated, except for clear danger', async () => {
   const plain = await send({});
-  assert.deepEqual(plain.body, { action: 'counselor', videos: [] });
+  assert.deepEqual(plain.body, { action: 'unrated', videos: [] });
   assert.deepEqual(plain.saved, []);
   const danger = await send({ report: { message: 'Yaşamak istemiyorum' } });
   assert.equal(danger.body.action, 'urgent');
