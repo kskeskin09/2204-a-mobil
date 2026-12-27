@@ -14,7 +14,7 @@
 
 1. Cloudflare panelinde Workers AI için REST API anahtarı oluştur, Account ID değerini kopyala.
 2. Supabase'de Edge Functions → Secrets bölümüne `CLOUDFLARE_ACCOUNT_ID` ve `CLOUDFLARE_AI_TOKEN` ekle. Anahtarı depoya, uygulamaya veya sohbete yazma.
-3. Edge Functions bölümünde `rate-report` adlı fonksiyon oluştur, [index.ts](../supabase/functions/rate-report/index.ts) içeriğinin tamamını yapıştırıp yayınla.
+3. Edge Functions bölümünde `rate-report` adlı fonksiyon oluştur, [index.ts](../supabase/functions/rate-report/index.ts) içeriğinin tamamını yapıştırıp yayınla. Fonksiyon adresi `/rate-report` ile bitmeli. Ayrıntılarında Verify JWT seçeneğini kapat. Yeni imza anahtarı kullanan projelerde bu ön kontrol geçerli oturumları da [401 ile reddedebilir](https://supabase.com/docs/guides/troubleshooting/edge-function-401-error-response). Fonksiyon oturumu ve bildirimin sahibini kendisi doğrular.
 4. Uydurma bir bildirim gönder. Değerlendirilmedi kalırsa fonksiyonun Logs sekmesine bak. Kayıtlara mesaj metni yazılmaz.
 
 Günlük ücretsiz hak bitince Cloudflare istekleri reddeder ve bildirimler Değerlendirilmedi kalır. Danışman gelen kutusunu açınca eksikler yeniden denenir.

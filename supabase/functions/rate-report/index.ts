@@ -92,11 +92,18 @@ const schema = {
 };
 
 // Clear statements about suicide or self-harm count as urgent even when the AI misses them or is unavailable.
+// Keep in step with danger.ts, which the app uses without waiting for the server.
 const danger =
-  /intihar|(kendimi|canıma) (öldür|kıy|as(mak|acağ|ıcam))|kendime zarar|kendimi kes(iyor|mek|tim)|(ölmek|yaşamak) ist(iyorum|emiyorum)|bileklerimi/;
+  /intihar|(kendimi|canima) (oldur|kiy|as(mak|acag|icam))|kendime zarar|kendimi kes(iyor|mek|tim)|(olmek|yasamak) ist(iyorum|emiyorum)|bileklerimi/;
 
+// Turkish letters are reduced to plain ones, because many students type without them.
 export function isDanger(message: string) {
-  const text = message.toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ');
+  const text = message
+    .replace(/[İIı]/g, 'i')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
   return danger.test(text);
 }
 
@@ -207,7 +214,7 @@ async function handle(request: Request): Promise<Response> {
     }
   }
   if (report.counselor_id === user.id) return Response.json({ rated: !!rating });
-  return Response.json(rating ? advice(rating) : { action: 'counselor', videos: [] });
+  return Response.json(rating ? advice(rating) : { action: 'unrated', videos: [] });
 }
 
 Deno.serve(async (request: Request) => {

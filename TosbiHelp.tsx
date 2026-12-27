@@ -18,13 +18,13 @@ import type { Route } from './reportTypes';
 import type { Palette } from './theme';
 import type { Video } from './videos';
 
-export type Help = { action: Route | 'waiting'; hidden: boolean; video?: Video };
+export type Help = { action: Route | 'waiting' | 'unrated'; hidden: boolean; video?: Video };
 
-/** Asks for a rating of a report that was already delivered. Any failure simply points to the counselor. */
+/** Asks for a rating of a report that was already delivered. After a failure Tosbi points to the counselor and 112. */
 export async function askTosbi(
   client: SupabaseClient,
   id: string,
-): Promise<{ action: Route; videos: string[] }> {
+): Promise<{ action: Route | 'unrated'; videos: string[] }> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const { data, error } = await Promise.race([
@@ -35,10 +35,11 @@ export async function askTosbi(
     ]);
     if (error) throw error;
     const action = data?.action;
-    if (action !== 'urgent' && action !== 'video' && action !== 'counselor') throw new Error();
+    if (action !== 'urgent' && action !== 'video' && action !== 'counselor' && action !== 'unrated')
+      throw new Error();
     return { action, videos: Array.isArray(data.videos) ? data.videos : [] };
   } catch {
-    return { action: 'counselor', videos: [] };
+    return { action: 'unrated', videos: [] };
   } finally {
     clearTimeout(timer);
   }
@@ -48,12 +49,14 @@ const images = {
   waiting: require('./assets/tosbi/calm.png'),
   urgent: require('./assets/tosbi/calm.png'),
   counselor: require('./assets/tosbi/point.png'),
+  unrated: require('./assets/tosbi/point.png'),
   video: require('./assets/tosbi/wave.png'),
 };
 
 const titles: Record<Help['action'], string> = {
   waiting: 'Mesajın danışmanına ulaştı',
   counselor: 'Mesajın danışmanına ulaştı',
+  unrated: 'Mesajın danışmanına ulaştı',
   video: 'Mesajın danışmanına ulaştı',
   urgent: 'Yalnız değilsin',
 };
@@ -73,6 +76,7 @@ export function TosbiHelp({
 }) {
   const s = createStyles(colors);
   const { action, hidden, video } = help;
+  const toCounselor = action === 'counselor' || action === 'unrated';
 
   async function call(number: string) {
     try {
@@ -130,10 +134,13 @@ export function TosbiHelp({
                 )}
               </>
             )}
-            {action === 'counselor' && (
+            {toCounselor && (
               <Text style={s.body}>
                 Bunu paylaşman çok değerli. İstersen danışmanınla yüz yüze de konuşabilirsin.
               </Text>
+            )}
+            {action === 'unrated' && (
+              <Text style={s.body}>Sen ya da bir başkası tehlikedeyse 112’yi ara.</Text>
             )}
             {action === 'urgent' && (
               <>
@@ -147,7 +154,7 @@ export function TosbiHelp({
                 </Text>
               </>
             )}
-            {hidden && (action === 'urgent' || action === 'counselor') && (
+            {hidden && (action === 'urgent' || toCounselor) && (
               <Text style={s.body}>
                 Adını gizlediğin için danışmanın sana kendisi ulaşamaz. Konuşmak istersen randevu iste.
               </Text>
@@ -162,7 +169,7 @@ export function TosbiHelp({
             )}
             {action === 'video' && video && button('Evet, izleyeyim', 'play', () => onVideo(video), true)}
             {action !== 'waiting' &&
-              button('Danışmanımla konuşmak istiyorum', 'calendar', onMeeting, action === 'counselor')}
+              button('Danışmanımla konuşmak istiyorum', 'calendar', onMeeting, toCounselor)}
             <Pressable accessibilityRole="button" onPress={onClose} style={s.close}>
               <Text style={s.closeText}>{action === 'video' ? 'Şimdi değil' : 'Kapat'}</Text>
             </Pressable>

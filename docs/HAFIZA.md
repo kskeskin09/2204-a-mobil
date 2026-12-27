@@ -73,4 +73,11 @@
 - Proje sahibi arayüz yazılarının kısa olmasını, düğmelerin ve teknik ayrıntıların açıklanmamasını istedi.
 - Silme aracı PGlite ve sahte sunucuyla denendi. Canlı Supabase'de denenmedi. Proje bitişinde silme otomatik değildir, komut elle çalıştırılır.
 
+## 27 Aralık 2026 • Acil yönlendirme
+
+- Telefonda iki uydurma acil mesaj 112 ve Alo 183 kartını açmadı. Canlı fonksiyonun adresi `rate-reports` idi, uygulama ise `rate-report` adresini çağırıyordu. Fonksiyon doğru adla açılıp Verify JWT kapatılınca proje sahibi 19 numaralı APK ile iki mesajda da uyarıyı gördü.
+- Kendine zarar verme ve intiharla ilgili açık ifadeler artık telefonda da tanınır, acil kart sunucu beklenmeden açılır. Kural `danger.ts` ve fonksiyonda aynıdır, Türkçe harf kullanılmadan yazılan metni de tanır.
+- Değerlendirme alınamazsa Tosbi danışmana yönlendirir ve tehlikede 112'nin aranmasını söyler.
+- Fonksiyon testleri uydurma verilerle geçti. Telefondaki yeni kural ve 112 hatırlatması gerçek cihazda henüz denenmedi.
+
 Yeni devir notunu tarihli ayrı bir bölüm olarak ekle. Hangi kullanıcı kararının değiştiğini, hangi commit veya test ile doğrulandığını, eksik dağıtım adımlarını ve sıradaki işi yaz. Kişisel verileri ve sohbet dökümünü buraya ekleme.
