@@ -130,7 +130,7 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-İş akışı Node 22, JDK 17, Expo prebuild ve Gradle assembleRelease kullanır. Çıktı test anahtarıyla imzalı `okulda-ben-nightly.apk` dosyasıdır. GitHub 14 gün saklar. Çalışma bağlantısını ve yerel APK yolunu teslim et. `expo export` çıktısı tek başına telefona kurulamaz.
+İş akışı Node 22, JDK 17, Expo prebuild ve Gradle assembleRelease kullanır. Çıktı test anahtarıyla imzalı `okulda-ben-nightly.apk` dosyasıdır. GitHub 14 gün saklar. `main` derlemelerinde aynı dosya [sabit indirme bağlantısına](https://github.com/kskeskin09/2204-a-mobil/releases/download/nightly/okulda-ben-nightly.apk) da konur. Çalışma bağlantısını ve yerel APK yolunu teslim et. `expo export` çıktısı tek başına telefona kurulamaz.
 
 ## Sorun giderme
 

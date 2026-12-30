@@ -45,6 +45,8 @@ Expo SDK 54 ile uyumlu bir geliştirme ortamı gerekir. Android için `npx expo 
 
 `main` dalına yapılan gönderimler ve elle başlatılan **Android Nightly** çalıştırmaları kurulabilir APK üretir. GitHub’da **Actions → Android Nightly → başarılı çalıştırma → Artifacts** bölümündeki ZIP dosyası `okulda-ben-nightly.apk` dosyasını içerir. APK, Metro çalışmadan açılır ve Android test anahtarıyla imzalanır. GitHub Actions çıktısı 14 gün saklanır.
 
+`main` derlemesi başarılı olunca APK, `nightly` sürümündeki eski dosyanın yerine geçer. [Son APK'yı indir](https://github.com/kskeskin09/2204-a-mobil/releases/download/nightly/okulda-ben-nightly.apk). Bağlantı değişmez. Depo herkese açıksa GitHub hesabı istemez, gizliyse yalnızca depoya erişimi olanlarda çalışır.
+
 Video havuzu `videos.ts` içindedir. Yeni video eklerken veritabanındaki video kimliği kısıtını ve `supabase/functions/rate-report/index.ts` içindeki açıklamaları ve videonun uygun olduğu türleri (`videoTypes`) de güncelle.
 
 ## Randevu ve günlük
