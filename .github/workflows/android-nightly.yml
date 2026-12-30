@@ -8,12 +8,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: android-nightly-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   apk:
+    concurrency:
+      group: android-nightly-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -45,3 +44,32 @@ jobs:
           path: okulda-ben-nightly.apk
           if-no-files-found: error
           retention-days: 14
+
+  # Replaces the APK in one fixed release, so the download link never changes.
+  publish:
+    needs: apk
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Not cancelled midway, because that could leave the release without an APK.
+    concurrency:
+      group: android-nightly-publish
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: okulda-ben-nightly-${{ github.run_number }}
+      - name: Publish APK
+        run: |
+          notes="Derleme $GITHUB_RUN_NUMBER, commit $GITHUB_SHA"
+          if gh release view nightly > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release upload nightly okulda-ben-nightly.apk --clobber
+            gh release edit nightly --notes "$notes"
+          else
+            gh release create nightly okulda-ben-nightly.apk --target "$GITHUB_SHA" --prerelease --title "Okulda Ben Nightly" --notes "$notes"
+          fi
